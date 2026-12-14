@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Rechtschreibung",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Korrigiert und überarbeitet markierten Text in Schweizer Rechtschreibung.",
   "permissions": ["storage", "contextMenus", "activeTab", "scripting", "clipboardWrite", "alarms"],
   "host_permissions": [
