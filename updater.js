@@ -24,26 +24,28 @@
   }
 
   async function fetchLatestFromGitHub() {
-    const releaseRes = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
-      headers: { Accept: 'application/vnd.github+json' }
-    });
-    if (releaseRes.ok) {
-      const release = await releaseRes.json();
-      const version = String(release.tag_name || '').replace(/^v/i, '');
-      if (parseSemver(version)) {
-        const zipAsset = Array.isArray(release.assets)
-          ? release.assets.find((asset) => /\.zip$/i.test(asset.name || '')
-            && /^https:\/\/github\.com\//.test(asset.browser_download_url || ''))
-          : null;
-        return {
-          version,
-          downloadUrl: zipAsset?.browser_download_url || `https://github.com/${UPDATE_REPO}/archive/refs/tags/${encodeURIComponent(release.tag_name)}.zip`,
-          releaseUrl: release.html_url || `https://github.com/${UPDATE_REPO}/releases/latest`,
-          source: 'release'
-        };
+    try {
+      const releaseRes = await fetch(`https://api.github.com/repos/${UPDATE_REPO}/releases/latest`, {
+        headers: { Accept: 'application/vnd.github+json' }
+      });
+      if (releaseRes.ok) {
+        const release = await releaseRes.json();
+        const version = String(release.tag_name || '').replace(/^v/i, '');
+        if (parseSemver(version)) {
+          const zipAsset = Array.isArray(release.assets)
+            ? release.assets.find((asset) => /\.zip$/i.test(asset.name || '')
+              && /^https:\/\/github\.com\//.test(asset.browser_download_url || ''))
+            : null;
+          return {
+            version,
+            downloadUrl: zipAsset?.browser_download_url || `https://github.com/${UPDATE_REPO}/archive/refs/tags/${encodeURIComponent(release.tag_name)}.zip`,
+            releaseUrl: release.html_url || `https://github.com/${UPDATE_REPO}/releases/latest`,
+            source: 'release'
+          };
+        }
       }
-    } else if (releaseRes.status !== 404) {
-      throw new Error(`GitHub-Abfrage fehlgeschlagen (${releaseRes.status})`);
+    } catch {
+      // Fallback auf raw.githubusercontent.com (kein 60/h API-Rate-Limit).
     }
 
     const manifestRes = await fetch(`https://raw.githubusercontent.com/${UPDATE_REPO}/${UPDATE_BRANCH}/manifest.json`, {

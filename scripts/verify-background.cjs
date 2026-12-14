@@ -55,7 +55,7 @@ async function main() {
   let releaseStatus = 200;
   const fakeFetch = async (url, options) => {
     if (url.includes('api.github.com/repos/')) {
-      if (releaseStatus === 404) return new Response('{}', { status: 404 });
+      if (releaseStatus !== 200) return new Response('{}', { status: releaseStatus });
       return new Response(JSON.stringify({
         tag_name: 'v1.6.0',
         html_url: 'https://github.com/Andrebuerkk/Grammatik-addon/releases/tag/v1.6.0',
@@ -209,6 +209,12 @@ async function main() {
   const branchUpdate = await checkForUpdates({ force: true });
   if (!branchUpdate.updateAvailable || branchUpdate.latestVersion !== '1.5.2' || branchUpdate.source !== 'branch') {
     throw new Error(`Branch fallback update check failed: ${JSON.stringify(branchUpdate)}`);
+  }
+
+  releaseStatus = 403;
+  const rateLimitedUpdate = await checkForUpdates({ force: true });
+  if (!rateLimitedUpdate.updateAvailable || rateLimitedUpdate.latestVersion !== '1.5.2' || rateLimitedUpdate.source !== 'branch') {
+    throw new Error(`403 fallback update check failed: ${JSON.stringify(rateLimitedUpdate)}`);
   }
 
   console.log('Background frame delivery, reinjection, updater and correction-port verification passed.');
