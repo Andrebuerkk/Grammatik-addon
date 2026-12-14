@@ -1,0 +1,142 @@
+/* Slider für den Denkaufwand (Popup und Einstellungen). */
+.es {
+  --es-thumb: 38px;
+  --es-rail: 30px;
+  position: relative;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--es-bg, var(--surface));
+}
+
+.es-head { position: relative; display: grid; justify-items: center; gap: 1px; padding: 0 36px; text-align: center; }
+
+.es-value {
+  color: var(--action);
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -.01em;
+}
+
+.es-value.es-pop { animation: es-pop 260ms cubic-bezier(.16, 1, .3, 1); }
+
+.es-sub { min-height: 2.9em; color: var(--muted); font-size: 12px; line-height: 1.45; text-wrap: balance; }
+
+.es-reset {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 160ms ease, opacity 200ms ease, transform 300ms cubic-bezier(.16, 1, .3, 1);
+}
+
+.es-reset svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.es-reset:hover { color: var(--action); transform: rotate(-90deg); }
+.es-reset:focus-visible { outline: 3px solid var(--focus, oklch(78% .12 250)); outline-offset: -6px; }
+.es-reset.es-hidden { opacity: 0; pointer-events: none; }
+
+.es-track { position: relative; height: 44px; margin-top: 6px; }
+
+.es-rail {
+  position: absolute;
+  top: calc((44px - var(--es-rail)) / 2);
+  right: 0;
+  left: 0;
+  height: var(--es-rail);
+  overflow: hidden;
+  border-radius: 999px;
+  background: oklch(93% .012 250);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, .08);
+}
+
+.es-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--es-thumb) / 2 + (100% - var(--es-thumb)) * var(--es-pos, 0));
+  border-radius: inherit;
+  background: linear-gradient(90deg, oklch(62% .17 255), var(--action));
+}
+
+.es-dot {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--es-thumb) / 2 + (100% - var(--es-thumb)) * var(--es-i));
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+  border-radius: 50%;
+  background: oklch(72% .02 250);
+  transition: background 160ms ease;
+}
+
+.es-dot.es-covered { background: rgba(255, 255, 255, .6); }
+
+.es-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  outline: 0;
+  box-shadow: none;
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: pan-y;
+}
+
+.es-input:hover, .es-input:focus { border: 0; box-shadow: none; }
+.es-input::-webkit-slider-runnable-track { height: 44px; background: transparent; }
+
+.es-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--es-thumb);
+  height: var(--es-thumb);
+  margin-top: calc((44px - var(--es-thumb)) / 2);
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .2), 0 4px 12px rgba(15, 23, 42, .22);
+  transition: transform 160ms cubic-bezier(.16, 1, .3, 1), box-shadow 160ms ease;
+}
+
+.es-input:active::-webkit-slider-thumb { transform: scale(1.08); }
+.es-input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px oklch(78% .12 250), 0 4px 12px rgba(15, 23, 42, .22); }
+
+.es-labels { position: relative; height: 18px; margin: 2px 0 0; }
+
+.es-label {
+  position: absolute;
+  top: 0;
+  left: calc(var(--es-thumb) / 2 + (100% - var(--es-thumb)) * var(--es-i));
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  transition: color 160ms ease;
+}
+
+.es-label.es-current { color: var(--action); }
+
+@keyframes es-pop { from { opacity: 0; transform: translateY(4px) scale(.96); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .es-value.es-pop { animation: none; }
+  .es-reset:hover { transform: none; }
+}

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Einstellungen - Rechtschreibung</title>
+  <link rel="stylesheet" href="options.css">
+  <link rel="stylesheet" href="effort-slider.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="identity">
+        <div class="mark" aria-hidden="true">R</div>
+        <div><strong>Rechtschreibung</strong><span>Einstellungen</span></div>
+      </div>
+      <span class="locale">Deutsch (Schweiz)</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <h1>Modell und Zugang</h1>
+      <p>Der markierte Text wird für die Korrektur direkt an den Anbieter des gewählten Modells gesendet.</p>
+    </div>
+
+    <form id="settings-form" novalidate>
+      <section class="settings-section" aria-labelledby="model-title">
+        <div class="section-heading">
+          <h2 id="model-title">Modell</h2>
+          <p>Wähle, welche KI deinen Text korrigiert und umschreibt.</p>
+        </div>
+
+        <div class="section-body">
+        <div class="field">
+          <div class="choice-group" id="model-choices" role="radiogroup" aria-label="Modell"></div>
+        </div>
+
+        <div class="field effort-field">
+          <span class="label" id="effort-label">Denkaufwand</span>
+          <div id="effort-slider" aria-labelledby="effort-label"></div>
+        </div>
+        </div>
+      </section>
+
+      <section class="settings-section" aria-labelledby="access-title">
+        <div class="section-heading">
+          <h2 id="access-title">Zugang</h2>
+          <p>Die Schlüssel werden nur lokal in dieser Chrome-Erweiterung gespeichert.</p>
+        </div>
+
+        <div class="section-body">
+        <div class="field" data-provider="openai">
+          <span class="label" id="openai-access-label">OpenAI-Zugang</span>
+          <div class="segmented access-switch" role="radiogroup" aria-labelledby="openai-access-label">
+            <label><input type="radio" name="openai-auth" value="chatgpt"><span>Mit ChatGPT anmelden</span></label>
+            <label><input type="radio" name="openai-auth" value="apikey"><span>API-Key</span></label>
+          </div>
+
+          <div class="chatgpt-panel" id="chatgpt-panel" hidden>
+            <div class="account" id="chatgpt-account" hidden>
+              <span class="avatar" id="chatgpt-avatar" aria-hidden="true"></span>
+              <span class="account-text"><strong id="chatgpt-name"></strong><span id="chatgpt-email"></span></span>
+              <span class="account-badge">Verbunden</span>
+            </div>
+            <div class="chatgpt-actions">
+              <button class="button chatgpt" id="chatgpt-login" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>
+                <span id="chatgpt-login-text">Mit ChatGPT anmelden</span>
+              </button>
+              <button class="button secondary" id="chatgpt-logout" type="button" hidden>Abmelden</button>
+            </div>
+            <p class="hint" id="chatgpt-hint">Nutzt dein ChatGPT-Abo (Plus oder Pro) statt API-Guthaben. Die Anmeldung öffnet sich in einem neuen Tab.</p>
+          </div>
+
+          <div class="apikey-panel" id="openai-key-panel">
+          <label for="key-openai">OpenAI API-Key</label>
+          <div class="input-with-action">
+            <input id="key-openai" type="password" autocomplete="off" spellcheck="false" placeholder="sk-proj-...">
+            <button class="icon-button" type="button" data-toggle="key-openai" aria-label="API-Key anzeigen" title="API-Key anzeigen">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+            </button>
+          </div>
+          <p class="hint">Für GPT-5.6 Luna, abgerechnet über dein API-Guthaben.</p>
+          </div>
+        </div>
+
+        <div class="field" data-provider="anthropic">
+          <label for="key-anthropic">Anthropic API-Key</label>
+          <div class="input-with-action">
+            <input id="key-anthropic" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
+            <button class="icon-button" type="button" data-toggle="key-anthropic" aria-label="API-Key anzeigen" title="API-Key anzeigen">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+            </button>
+          </div>
+          <p class="hint">Für Claude Haiku 5.5.</p>
+        </div>
+        <p class="hint hint-wide">Text wird nur bei einer gestarteten Korrektur übertragen. Der Key des aktuell gewählten Modells ist hervorgehoben.</p>
+        </div>
+      </section>
+
+      <section class="settings-section" aria-labelledby="behavior-title">
+        <div class="section-heading">
+          <h2 id="behavior-title">Verhalten</h2>
+          <p>Fest auf Schweizer Schreibweise eingestellt.</p>
+        </div>
+        <dl>
+          <div><dt>Orthografie</dt><dd>Schweizer Hochdeutsch, immer <strong>ss</strong> statt <strong>ß</strong></dd></div>
+          <div><dt>Zeilen</dt><dd>Umbrüche und Absatzgrenzen werden beibehalten</dd></div>
+          <div><dt>Rückgängig</dt><dd><kbd>Strg</kbd> + <kbd>Z</kbd> stellt die vorherige Fassung wieder her</dd></div>
+        </dl>
+      </section>
+
+      <div class="actions">
+        <p id="form-status" role="status" aria-live="polite"></p>
+        <button class="button secondary" id="test-button" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+          Verbindung testen
+        </button>
+        <button class="button primary" id="save-button" type="submit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+          Speichern
+        </button>
+      </div>
+    </form>
+  </main>
+  <script src="models.js"></script>
+  <script src="effort-slider.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

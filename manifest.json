@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Rechtschreibung",
+  "version": "1.4.0",
+  "description": "Korrigiert und überarbeitet markierten Text in Schweizer Rechtschreibung.",
+  "permissions": ["storage", "contextMenus", "activeTab", "scripting", "clipboardWrite"],
+  "host_permissions": ["<all_urls>", "https://api.openai.com/*", "https://api.anthropic.com/*", "https://auth.openai.com/*"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_title": "Rechtschreibung",
+    "default_popup": "popup.html"
+  },
+  "options_page": "options.html",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["content.css"],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ]
+}
