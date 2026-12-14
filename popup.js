@@ -2,16 +2,32 @@ const status = document.querySelector('.status');
 const title = document.querySelector('#status-title');
 const copy = document.querySelector('#status-copy');
 const modelChoices = document.querySelector('#model-choices');
+const effortGroup = document.querySelector('#effort-group');
+const updateBar = document.querySelector('#update-bar');
+const updateText = document.querySelector('#update-text');
 const effortSlider = RS.mountEffortSlider(document.querySelector('#effort-slider'), {
   onChange: (effort) => update({ efforts: { ...stored.efforts, [RS.resolve(stored).model.id]: effort } })
 });
 
-let stored = { ...RS.STORAGE_DEFAULTS };
+let stored = { ...RS.STORAGE_DEFAULTS, efforts: {} };
 
-chrome.storage.local.get(RS.STORAGE_DEFAULTS).then((values) => {
-  stored = { ...values, efforts: { ...(values.efforts || {}) } };
+modelChoices.replaceChildren(...RS.MODELS.map((model) =>
+  choice('model', model.id, model.label, false, () => update({ model: model.id }))));
+
+chrome.storage.local.get({ ...RS.STORAGE_DEFAULTS, updateInfo: null }).then((values) => {
+  const { updateInfo, ...rest } = values;
+  stored = { ...rest, efforts: { ...(rest.efforts || {}) } };
   render();
+  renderUpdate(updateInfo);
 });
+
+function renderUpdate(info) {
+  const show = Boolean(info?.updateAvailable && info.downloadUrl);
+  updateBar.hidden = !show;
+  if (!show) return;
+  updateBar.href = info.downloadUrl;
+  updateText.textContent = `Update v${info.latestVersion} verfügbar`;
+}
 
 function render() {
   const current = RS.resolve(stored);
@@ -23,16 +39,21 @@ function render() {
   } else if (current.auth === 'chatgpt') {
     status.dataset.state = 'missing';
     title.textContent = 'Nicht angemeldet';
-    copy.textContent = 'Melde dich in den Einstellungen mit ChatGPT an.';
+    copy.textContent = 'In den Einstellungen mit ChatGPT anmelden.';
   } else {
     status.dataset.state = 'missing';
     title.textContent = 'API-Key fehlt';
-    copy.textContent = `Hinterlege deinen ${current.model.providerLabel} API-Key.`;
+    copy.textContent = `${current.model.providerLabel}-Key in den Einstellungen hinterlegen.`;
   }
 
-  modelChoices.replaceChildren(...RS.MODELS.map((model) =>
-    choice('model', model.id, model.label, model.id === current.model.id, () => update({ model: model.id }))));
-  effortSlider.set({ efforts: current.model.efforts, value: current.effort, defaultValue: current.model.defaultEffort });
+  modelChoices.querySelectorAll('input[name="model"]').forEach((input) => {
+    input.checked = input.value === current.model.id;
+  });
+  const hasEfforts = current.model.efforts.length > 0;
+  effortGroup.hidden = !hasEfforts;
+  if (hasEfforts) {
+    effortSlider.set({ efforts: current.model.efforts, value: current.effort, defaultValue: current.model.defaultEffort });
+  }
 }
 
 function choice(name, value, text, checked, onChange) {

@@ -1,271 +1,164 @@
-@property --rs-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
 #rs-feedback-layer {
-  --rs-accent: #d97757;
-  --rs-accent-deep: #c15f3c;
-  --rs-peach: #f2b48f;
-  --rs-rose: #d4728c;
-  --rs-paper: rgba(250, 249, 245, .9);
-  --rs-ink: #141413;
-  --rs-muted: #73726c;
-  --rs-line: rgba(20, 20, 19, .09);
-  --rs-ease-out: cubic-bezier(.16, 1, .3, 1);
-  --rs-ease-io: cubic-bezier(.65, 0, .35, 1);
+  --rs-surface: #ffffff;
+  --rs-subtle: #f4f4f5;
+  --rs-border: #e4e4e7;
+  --rs-ink: #18181b;
+  --rs-muted: #71717a;
+  --rs-accent: #2563eb;
+  --rs-accent-tint: rgba(37, 99, 235, .10);
+  --rs-accent-mark: rgba(37, 99, 235, .20);
+  --rs-success: #16a34a;
+  --rs-error: #dc2626;
+  --rs-ease: cubic-bezier(.23, 1, .32, 1);
   position: fixed;
   inset: 0;
   z-index: 2147483646;
   pointer-events: none;
-  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-.rs-highlight, .rs-reveal, .rs-aura, .rs-ring, .rs-mark, .rs-particle, .rs-edge {
+.rs-highlight,
+.rs-reveal,
+.rs-mark {
   position: fixed;
   pointer-events: none;
 }
-
-/* =========================================================
-   Leuchtender Bildschirmrand während der Bearbeitung
-   ========================================================= */
-
-.rs-edge {
-  inset: 0;
-  opacity: 0;
-  animation: rs-edge-in 700ms var(--rs-ease-out) forwards;
-}
-
-.rs-edge::before,
-.rs-edge::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 3px;
-  background: conic-gradient(from var(--rs-angle), var(--rs-accent), var(--rs-peach), var(--rs-rose), #e9a46a, var(--rs-accent));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: rs-rotate 5s linear infinite;
-}
-
-/* Weicher Schein nach innen: kein Blur, sondern eine Maske, die zur Mitte hin ausläuft. */
-.rs-edge::after {
-  padding: 0;
-  opacity: .55;
-  -webkit-mask:
-    linear-gradient(90deg, #000, transparent 46px, transparent calc(100% - 46px), #000),
-    linear-gradient(180deg, #000, transparent 46px, transparent calc(100% - 46px), #000);
-  -webkit-mask-composite: source-over;
-  mask:
-    linear-gradient(90deg, #000, transparent 46px, transparent calc(100% - 46px), #000) add,
-    linear-gradient(180deg, #000, transparent 46px, transparent calc(100% - 46px), #000);
-}
-
-.rs-edge.rs-edge-success { animation: rs-edge-success 1000ms var(--rs-ease-out) forwards; }
-.rs-edge.rs-edge-out { animation: rs-edge-out 500ms ease-out forwards; }
 
 /* =========================================================
    Markierter Text: wird bearbeitet
    ========================================================= */
 
-.rs-aura {
-  border-radius: 28px;
-  background: radial-gradient(closest-side, rgba(217, 119, 87, .22), rgba(242, 180, 143, .10) 62%, transparent);
-  filter: blur(10px);
-  animation:
-    rs-aura-in 700ms var(--rs-ease-out) both,
-    rs-aura-breathe 3.2s ease-in-out 700ms infinite;
-}
-
 .rs-highlight {
   overflow: hidden;
-  border-radius: 7px;
-  background: rgba(217, 119, 87, .12);
-  box-shadow: 0 2px 18px rgba(217, 119, 87, .16);
-  animation:
-    rs-highlight-in 460ms var(--rs-ease-out) calc(var(--rs-i, 0) * 50ms) both,
-    rs-breathe 2.8s ease-in-out calc(460ms + var(--rs-i, 0) * 50ms) infinite;
+  border-radius: 4px;
+  background: var(--rs-accent-tint);
+  box-shadow: inset 0 0 0 1px rgba(37, 99, 235, .22);
+  animation: rs-fade-in 160ms var(--rs-ease) both;
 }
 
-/* Rotierender Verlaufsrahmen pro Zeile. */
-.rs-highlight::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 1.5px;
-  border-radius: inherit;
-  background: conic-gradient(from var(--rs-angle),
-    rgba(217, 119, 87, .28), var(--rs-accent) 12%, var(--rs-peach) 22%, rgba(217, 119, 87, .28) 38%,
-    rgba(217, 119, 87, .28) 62%, var(--rs-rose) 76%, rgba(217, 119, 87, .28));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  animation: rs-rotate 2.6s linear calc(var(--rs-i, 0) * -180ms) infinite;
-}
-
-/* Lichtstreifen, der wellenförmig über die Zeilen wandert. */
 .rs-highlight::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 15%, rgba(255, 228, 210, .7) 42%, rgba(217, 119, 87, .32) 56%, transparent 85%);
+  background: linear-gradient(90deg, transparent 0%, rgba(37, 99, 235, .16) 50%, transparent 100%);
   transform: translateX(-100%);
-  animation: rs-shimmer 1.8s var(--rs-ease-io) calc(var(--rs-i, 0) * 120ms) infinite;
+  animation: rs-sweep 1.6s ease-in-out infinite;
 }
 
-.rs-highlight.rs-no-intro { animation: rs-breathe 2.8s ease-in-out infinite; }
-.rs-aura.rs-no-intro { animation: rs-aura-breathe 3.2s ease-in-out infinite; }
-
-.rs-highlight.rs-leaving,
-.rs-aura.rs-leaving { animation: rs-dissolve 320ms ease-out forwards; }
-.rs-highlight.rs-leaving::before,
+.rs-highlight.rs-no-intro { animation: none; }
+.rs-highlight.rs-leaving { animation: rs-fade-out 160ms ease-out forwards; }
 .rs-highlight.rs-leaving::after { animation: none; opacity: 0; }
 
 /* =========================================================
-   Funken
-   ========================================================= */
-
-.rs-particle {
-  width: var(--s, 8px);
-  height: var(--s, 8px);
-  margin: calc(var(--s, 8px) / -2) 0 0 calc(var(--s, 8px) / -2);
-  background: var(--c, var(--rs-accent));
-  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
-  opacity: 0;
-  animation: rs-particle var(--d, 1200ms) cubic-bezier(.2, .7, .3, 1) var(--delay, 0ms) forwards;
-}
-
-/* =========================================================
-   Neuer Text: Wisch-Reveal, Ring und Markierung der Änderungen
+   Ersetzter Text: kurzes Aufleuchten & geänderte Wörter
    ========================================================= */
 
 .rs-reveal {
-  overflow: hidden;
-  border-radius: 7px;
-  background: linear-gradient(90deg, rgba(217, 119, 87, .14), rgba(242, 180, 143, .34));
-  box-shadow: inset 0 0 0 1px rgba(217, 119, 87, .4);
-  clip-path: inset(0 100% 0 0 round 7px);
-  animation:
-    rs-reveal-wipe 600ms var(--rs-ease-io) calc(var(--rs-i, 0) * 60ms) forwards,
-    rs-dissolve 900ms ease-out calc(700ms + var(--rs-i, 0) * 60ms) forwards;
-}
-
-.rs-reveal::after {
-  content: "";
-  position: absolute;
-  top: -20%;
-  bottom: -20%;
-  left: 0;
-  width: 26px;
-  background: linear-gradient(90deg, transparent, rgba(255, 240, 230, .95) 70%, var(--rs-accent));
-  filter: blur(1px);
-  transform: translateX(-100%);
-  animation: rs-reveal-bar 600ms var(--rs-ease-io) calc(var(--rs-i, 0) * 60ms) forwards;
-}
-
-.rs-ring {
-  border: 1.5px solid rgba(217, 119, 87, .75);
-  border-radius: 12px;
-  box-shadow: 0 0 18px rgba(217, 119, 87, .4), inset 0 0 12px rgba(217, 119, 87, .18);
-  opacity: 0;
-  animation: rs-ring 1000ms var(--rs-ease-out) 420ms forwards;
+  border-radius: 4px;
+  background: var(--rs-accent-tint);
+  animation: rs-fade-out 420ms ease-out 120ms forwards;
 }
 
 .rs-mark {
-  border-radius: 3px;
-  background: linear-gradient(transparent 56%, rgba(217, 119, 87, .34) 56%, rgba(242, 180, 143, .5));
-  transform-origin: left center;
-  animation: rs-mark-in 460ms var(--rs-ease-io) calc(640ms + var(--rs-i, 0) * 80ms) both;
+  border-radius: 2px;
+  background: linear-gradient(transparent 78%, var(--rs-accent-mark) 78%);
+  animation: rs-fade-in 180ms var(--rs-ease) both;
 }
 
-.rs-mark.rs-leaving { animation: rs-dissolve 500ms ease-out forwards; }
-.rs-reveal.rs-leaving, .rs-ring.rs-leaving { clip-path: none; animation: rs-dissolve 320ms ease-out forwards; }
-.rs-reveal.rs-leaving::after { display: none; }
+.rs-mark.rs-leaving,
+.rs-reveal.rs-leaving {
+  animation: rs-fade-out 220ms ease-out forwards;
+}
 
 /* =========================================================
-   Statuskarte
+   Statuskarte (Toast)
    ========================================================= */
 
 .rs-toast {
   position: fixed;
-  right: 22px;
-  bottom: 22px;
+  right: 20px;
+  bottom: 20px;
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 10px;
   box-sizing: border-box;
-  min-width: 280px;
-  max-width: min(520px, calc(100vw - 32px));
-  padding: 14px 14px 16px 15px;
+  min-width: 240px;
+  max-width: min(440px, calc(100vw - 32px));
+  padding: 11px 12px 13px 13px;
   overflow: hidden;
-  border: 1px solid var(--rs-line);
-  border-radius: 18px;
-  background: var(--rs-paper);
+  border: 1px solid var(--rs-border);
+  border-radius: 10px;
+  background: var(--rs-surface);
   color: var(--rs-ink);
-  box-shadow:
-    0 1px 1px rgba(20, 20, 19, .04),
-    0 6px 14px -6px rgba(20, 20, 19, .12),
-    0 24px 48px -16px rgba(20, 20, 19, .28);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
-  backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -8px rgba(0, 0, 0, .14);
   pointer-events: auto;
-  transform-origin: right bottom;
-  animation: rs-toast-in 620ms var(--rs-ease-out) both;
+  animation: rs-toast-in 180ms var(--rs-ease) both;
 }
 
-/* Animierter Verlaufsrahmen, solange gearbeitet wird. */
-.rs-toast::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 1.5px;
-  border-radius: inherit;
-  background: conic-gradient(from var(--rs-angle), transparent 0 52%, var(--rs-accent) 68%, var(--rs-peach) 78%, var(--rs-rose) 86%, transparent 96%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 400ms ease;
-  animation: rs-rotate 2.4s linear infinite;
+.rs-toast[data-tone="error"] {
+  border-color: rgba(220, 38, 38, .35);
 }
 
-.rs-toast[data-tone="info"]::before { opacity: 1; }
-
-.rs-toast.rs-nudge { animation: rs-nudge 460ms cubic-bezier(.36, .07, .19, .97); }
-.rs-toast[data-tone="error"] { border-color: rgba(180, 35, 24, .28); }
-.rs-toast[data-tone="error"].rs-shake { animation: rs-nudge 460ms cubic-bezier(.36, .07, .19, .97); }
-.rs-toast.rs-out, .rs-toast.rs-out.rs-nudge, .rs-toast[data-tone].rs-out.rs-shake { animation: rs-toast-out 280ms cubic-bezier(.4, 0, 1, 1) forwards; }
+.rs-toast.rs-nudge { animation: rs-nudge 260ms ease-out; }
+.rs-toast.rs-out,
+.rs-toast.rs-out.rs-nudge { animation: rs-toast-out 150ms ease-in forwards; }
 
 .rs-icon {
-  position: relative;
   display: grid;
   flex: 0 0 auto;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 18px;
+  height: 18px;
 }
 
-.rs-icon svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rs-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
-.rs-body { display: grid; gap: 3px; flex: 1 1 auto; min-width: 0; }
-.rs-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rs-spinner {
+  stroke: var(--rs-accent);
+  animation: rs-spin 750ms linear infinite;
+}
+
+.rs-spinner-track { stroke: var(--rs-border); }
+.rs-icon-success { stroke: var(--rs-success); }
+.rs-icon-error { stroke: var(--rs-error); }
+
+.rs-body {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rs-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
 
 .rs-msg {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: "Anthropic Serif", "Tiempos Text", ui-serif, Georgia, Cambria, "Times New Roman", serif;
-  font-size: 15.5px;
-  line-height: 1.28;
-  letter-spacing: -.01em;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
 }
 
-.rs-msg.rs-msg-in { animation: rs-msg-in 420ms var(--rs-ease-out) both; }
-.rs-msg-text { position: relative; display: inline-block; }
+.rs-toast[data-tone="error"] .rs-msg {
+  color: var(--rs-error);
+  white-space: normal;
+}
 
 .rs-meta-row {
   display: flex;
@@ -275,193 +168,118 @@
   color: var(--rs-muted);
   font-size: 11.5px;
   line-height: 1.3;
-  letter-spacing: .005em;
 }
 
-.rs-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rs-meta:empty, .rs-clock:empty { display: none; }
-.rs-clock { flex: 0 0 auto; font-variant-numeric: tabular-nums; }
-.rs-meta:not(:empty) + .rs-clock:not(:empty)::before { content: "·"; margin-right: 6px; }
+.rs-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rs-meta:empty,
+.rs-clock:empty,
+.rs-pill:empty,
+.rs-actions:empty { display: none; }
+
+.rs-clock {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-meta:not(:empty) + .rs-clock:not(:empty)::before {
+  content: "·";
+  margin-right: 6px;
+}
 
 .rs-pill {
   flex: 0 0 auto;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, rgba(217, 119, 87, .16), rgba(242, 180, 143, .26));
-  color: var(--rs-accent-deep);
-  font-size: 11.5px;
-  font-weight: 650;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--rs-subtle);
+  color: var(--rs-muted);
+  font-size: 11px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  animation: rs-pill-in 520ms cubic-bezier(.34, 1.56, .64, 1) 180ms both;
 }
 
-.rs-pill:empty { display: none; }
-
-.rs-actions { display: flex; flex: 0 0 auto; gap: 2px; }
-.rs-actions:empty { display: none; }
+.rs-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
 
 .rs-toast button {
   margin: 0;
-  padding: 7px 10px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--rs-accent-deep);
+  padding: 6px 10px;
+  border: 1px solid var(--rs-border);
+  border-radius: 6px;
+  background: var(--rs-surface);
+  color: var(--rs-ink);
   cursor: pointer;
-  font: 650 12.5px/1 ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
-  letter-spacing: 0;
-  text-transform: none;
-  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+  font: 500 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  transition: background 140ms ease, border-color 140ms ease;
 }
 
-.rs-toast button:hover { background: rgba(217, 119, 87, .12); }
-.rs-toast button:active { transform: scale(.96); }
-.rs-toast button:focus-visible { outline: 2px solid var(--rs-accent); outline-offset: 1px; }
-.rs-toast[data-tone="error"] button { color: #8f1d16; }
-.rs-toast[data-tone="error"] button:hover { background: rgba(180, 35, 24, .09); }
+.rs-toast button:hover {
+  background: var(--rs-subtle);
+  border-color: var(--rs-muted);
+}
 
-/* Fortschrittsleiste: unbestimmt während der Arbeit, Countdown nach Erfolg. */
+.rs-toast button:focus-visible {
+  outline: 2px solid var(--rs-accent);
+  outline-offset: 1px;
+}
+
+.rs-toast[data-tone="error"] button {
+  color: var(--rs-error);
+  border-color: rgba(220, 38, 38, .3);
+}
+
 .rs-progress {
   position: absolute;
-  right: 18px;
-  bottom: 6px;
-  left: 18px;
+  right: 0;
+  bottom: 0;
+  left: 0;
   height: 2px;
   overflow: hidden;
-  border-radius: 2px;
-  background: rgba(217, 119, 87, .12);
+  background: transparent;
   opacity: 0;
-  transition: opacity 300ms ease;
 }
 
 .rs-progress-bar {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--rs-peach), var(--rs-accent));
+  background: var(--rs-accent);
   transform-origin: left center;
 }
 
 .rs-progress.rs-indeterminate,
 .rs-progress.rs-countdown { opacity: 1; }
-.rs-progress.rs-indeterminate .rs-progress-bar { right: auto; width: 38%; animation: rs-indeterminate 1.5s var(--rs-ease-io) infinite; }
-.rs-progress.rs-countdown .rs-progress-bar { animation: rs-countdown 4600ms linear forwards; }
+.rs-progress.rs-indeterminate .rs-progress-bar {
+  right: auto;
+  width: 32%;
+  animation: rs-indeterminate 1.3s ease-in-out infinite;
+}
+.rs-progress.rs-countdown .rs-progress-bar {
+  background: var(--rs-border);
+  animation: rs-countdown 4000ms linear forwards;
+}
 .rs-toast:hover .rs-progress-bar { animation-play-state: paused; }
-
-/* Schimmernder Statustext: farbige Textkopie mit wandernder Maske über dem grauen Text. */
-.rs-toast[data-tone="info"] .rs-msg-text { color: var(--rs-muted); }
-.rs-toast[data-tone="info"] .rs-msg-text::after {
-  content: attr(data-text);
-  position: absolute;
-  inset: 0;
-  color: var(--rs-accent);
-  white-space: inherit;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0 35%, #000 47%, #000 53%, transparent 65% 100%);
-  mask-image: linear-gradient(90deg, transparent 0 35%, #000 47%, #000 53%, transparent 65% 100%);
-  -webkit-mask-size: 260% 100%;
-  mask-size: 260% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  animation: rs-text-shimmer 2.2s linear infinite;
-}
-
-.rs-toast[data-tone="error"] .rs-msg { color: #8f1d16; white-space: normal; }
-
-/* =========================================================
-   Icons
-   ========================================================= */
-
-.rs-spark { animation: rs-spin 8s linear infinite; }
-
-.rs-petal {
-  stroke: var(--rs-accent);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  transform-origin: 12px 12px;
-  animation: rs-petal 1.6s ease-in-out calc(var(--rs-p, 0) * .13s) infinite;
-}
-
-.rs-spark-core { fill: var(--rs-accent); transform-origin: 12px 12px; animation: rs-core 1.6s ease-in-out infinite; }
-
-.rs-badge-ring { fill: rgba(217, 119, 87, .16); transform-origin: 12px 12px; animation: rs-pop 520ms cubic-bezier(.34, 1.56, .64, 1) both; }
-.rs-badge-ring.rs-error { fill: rgba(180, 35, 24, .13); }
-
-.rs-badge-pulse {
-  fill: none;
-  stroke: var(--rs-accent);
-  stroke-width: 1.5;
-  transform-origin: 12px 12px;
-  opacity: 0;
-  animation: rs-badge-pulse 900ms var(--rs-ease-out) 120ms forwards;
-}
-
-.rs-ray {
-  stroke: var(--rs-accent);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  transform-origin: 12px 12px;
-  opacity: 0;
-  animation: rs-ray 700ms var(--rs-ease-out) 200ms forwards;
-}
-
-.rs-badge-stroke {
-  fill: none;
-  stroke: var(--rs-accent-deep);
-  stroke-width: 2.3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.rs-badge-stroke.rs-error { stroke: #b42318; }
-
-.rs-check {
-  stroke-dasharray: 18;
-  stroke-dashoffset: 18;
-  animation: rs-draw 420ms var(--rs-ease-io) 180ms forwards;
-}
 
 /* =========================================================
    Keyframes
    ========================================================= */
 
-@keyframes rs-rotate { to { --rs-angle: 360deg; } }
-@keyframes rs-edge-in { to { opacity: .6; } }
-@keyframes rs-edge-success { 0% { opacity: .6; } 25% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes rs-edge-out { from { opacity: .6; } to { opacity: 0; } }
-@keyframes rs-aura-in { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
-@keyframes rs-aura-breathe { 0%, 100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.04); } }
-@keyframes rs-highlight-in { from { opacity: 0; transform: scaleX(.8) translateY(4px); transform-origin: left center; filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes rs-breathe {
-  0%, 100% { box-shadow: 0 2px 14px rgba(217, 119, 87, .12); background-color: rgba(217, 119, 87, .11); }
-  50% { box-shadow: 0 3px 26px rgba(217, 119, 87, .3); background-color: rgba(217, 119, 87, .17); }
-}
-@keyframes rs-shimmer { 0% { transform: translateX(-100%); } 65%, 100% { transform: translateX(100%); } }
-@keyframes rs-dissolve { to { opacity: 0; transform: scale(1.015); filter: blur(2px); } }
-@keyframes rs-particle {
-  0% { opacity: 0; transform: translate(0, 0) scale(.2) rotate(0deg); }
-  18% { opacity: 1; transform: translate(calc(var(--dx) * .2), calc(var(--dy) * .2)) scale(1) rotate(calc(var(--rot) * .3)); }
-  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.25) rotate(var(--rot)); }
-}
-@keyframes rs-reveal-wipe { from { clip-path: inset(0 100% 0 0 round 7px); } to { clip-path: inset(0 0 0 0 round 7px); } }
-@keyframes rs-reveal-bar { from { left: 0; opacity: 1; } 85% { opacity: 1; } to { left: 100%; opacity: 0; } }
-@keyframes rs-ring { 0% { opacity: 0; transform: scale(.985); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.05); } }
-@keyframes rs-mark-in { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: scaleX(1); } }
-@keyframes rs-toast-in { from { opacity: 0; transform: translateY(18px) scale(.94); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes rs-toast-out { to { opacity: 0; transform: translateY(10px) scale(.96); filter: blur(4px); } }
-@keyframes rs-nudge { 20% { transform: translateX(-5px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } }
-@keyframes rs-msg-in { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes rs-text-shimmer { from { -webkit-mask-position: 130% 0; mask-position: 130% 0; } to { -webkit-mask-position: -30% 0; mask-position: -30% 0; } }
-@keyframes rs-pill-in { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
-@keyframes rs-indeterminate { from { transform: translateX(-100%); } to { transform: translateX(270%); } }
+@keyframes rs-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rs-fade-out { to { opacity: 0; } }
+@keyframes rs-sweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+@keyframes rs-toast-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes rs-toast-out { to { opacity: 0; transform: translateY(4px) scale(.98); } }
+@keyframes rs-nudge { 25% { transform: translateX(-3px); } 65% { transform: translateX(3px); } }
+@keyframes rs-indeterminate { from { transform: translateX(-100%); } to { transform: translateX(320%); } }
 @keyframes rs-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes rs-spin { to { transform: rotate(360deg); } }
-@keyframes rs-petal { 0%, 100% { opacity: .3; transform: scale(.78); } 45% { opacity: 1; transform: scale(1.06); } }
-@keyframes rs-core { 0%, 100% { transform: scale(.7); opacity: .6; } 50% { transform: scale(1); opacity: 1; } }
-@keyframes rs-pop { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
-@keyframes rs-badge-pulse { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }
-@keyframes rs-ray { 0% { opacity: 0; transform: scale(.55); } 35% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25); } }
-@keyframes rs-draw { to { stroke-dashoffset: 0; } }
 
 /* =========================================================
    Dunkelmodus und reduzierte Bewegung
@@ -469,26 +287,30 @@
 
 @media (prefers-color-scheme: dark) {
   #rs-feedback-layer {
-    --rs-paper: rgba(38, 38, 36, .88);
-    --rs-ink: #faf9f5;
-    --rs-muted: #a8a69e;
-    --rs-line: rgba(250, 249, 245, .1);
-    --rs-accent-deep: #f0a68b;
+    --rs-surface: #18181b;
+    --rs-subtle: #222226;
+    --rs-border: #2e2e33;
+    --rs-ink: #fafafa;
+    --rs-muted: #a1a1aa;
+    --rs-accent: #60a5fa;
+    --rs-accent-tint: rgba(96, 165, 250, .14);
+    --rs-accent-mark: rgba(96, 165, 250, .28);
+    --rs-success: #4ade80;
+    --rs-error: #f87171;
   }
-  .rs-toast { box-shadow: 0 1px 1px rgba(0, 0, 0, .3), 0 24px 48px -16px rgba(0, 0, 0, .7); }
-  .rs-toast[data-tone="error"] .rs-msg, .rs-toast[data-tone="error"] button { color: #ffb4ab; }
-  .rs-badge-stroke.rs-error { stroke: #ffb4ab; }
+
+  .rs-toast {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 10px 28px -8px rgba(0, 0, 0, .6);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rs-edge, .rs-particle, .rs-ring, .rs-aura { display: none; }
-  .rs-highlight, .rs-highlight::before, .rs-highlight::after, .rs-toast, .rs-toast::before,
-  .rs-msg.rs-msg-in, .rs-spark, .rs-petal, .rs-spark-core, .rs-badge-ring, .rs-badge-pulse,
-  .rs-ray, .rs-check, .rs-pill, .rs-progress-bar { animation: none; }
+  .rs-highlight,
+  .rs-highlight::after,
+  .rs-toast,
+  .rs-spinner,
+  .rs-mark,
+  .rs-progress-bar { animation: none; }
   .rs-highlight::after { opacity: 0; }
-  .rs-toast[data-tone="info"] .rs-msg-text::after { display: none; }
-  .rs-check { stroke-dashoffset: 0; }
-  .rs-reveal { clip-path: none; animation: rs-dissolve 900ms ease-out 300ms forwards; }
-  .rs-reveal::after { display: none; }
-  .rs-mark { animation: none; }
+  .rs-reveal { animation: rs-fade-out 300ms ease-out 100ms forwards; }
 }

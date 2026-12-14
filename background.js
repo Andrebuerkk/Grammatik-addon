@@ -1,4 +1,4 @@
-importScripts('models.js', 'chatgpt-auth.js');
+importScripts('models.js', 'humanizer.js', 'chatgpt-auth.js', 'updater.js');
 
 const MENU_CORRECT = 'rs-correct';
 const MENU_REWRITE = 'rs-rewrite';
@@ -94,14 +94,17 @@ async function requestCorrection(text, mode) {
   }
   const protectedText = protectLineBreaks(text);
   const instruction = mode === 'rewrite'
-    ? 'Umschreiben + korrigieren: Verbessere Klarheit, Lesefluss und Ton des deutschen Textes moderat, ohne die Aussage zu verändern. Nutze Schweizer Rechtschreibung (ss statt ß). Zeichenfolgen wie [[RS_BREAK_0]] sind unveränderliche Zeilenumbruch-Platzhalter: Übernimm jeden exakt einmal und an derselben Stelle. Gib ausschliesslich den fertigen Text zurück, ohne Anführungszeichen oder Kommentare.'
+    ? RS.HUMANIZER_REWRITE_PROMPT
     : 'Korrigiere ausschliesslich Rechtschreibung, Grammatik und Zeichensetzung im deutschen Text. Nutze Schweizer Rechtschreibung (ss statt ß). Verändere Stil und Aussage nicht. Zeichenfolgen wie [[RS_BREAK_0]] sind unveränderliche Zeilenumbruch-Platzhalter: Übernimm jeden exakt einmal und an derselben Stelle. Gib ausschliesslich den korrigierten Text zurück, ohne Anführungszeichen oder Kommentare.';
 
   const visibleTokens = Math.min(3000, Math.max(300, Math.ceil(protectedText.value.length * 1.5)));
-  const call = settings.model.provider === 'anthropic'
-    ? callAnthropic
-    : settings.auth === 'chatgpt' ? callOpenAIWithChatGPT : callOpenAI;
-  const result = await call(settings, instruction, protectedText.value, visibleTokens);
+  const result = settings.model.provider === 'anthropic'
+    ? await callAnthropic(settings, instruction, protectedText.value, visibleTokens)
+    : settings.model.provider === 'opencode'
+      ? await callOpenCode(settings, instruction, protectedText.value, visibleTokens)
+      : settings.auth === 'chatgpt'
+        ? await callOpenAIWithChatGPT(settings, instruction, protectedText.value)
+        : await callOpenAI(settings, instruction, protectedText.value, visibleTokens);
   if (!result) throw new Error('Die API hat keinen Text zurückgegeben.');
   return restoreLineBreaks(result, protectedText.breaks);
 }
@@ -125,12 +128,12 @@ async function callOpenAI(settings, instruction, input, visibleTokens) {
     })
   });
 
-  const payload = await response.json();
+  const payload = await response.json().catch(() => null);
   if (!response.ok) {
     throw new Error(payload?.error?.message || `OpenAI-Fehler (${response.status})`);
   }
-  if (payload.status === 'incomplete') throw new Error(TRUNCATED_ERROR);
-  return payload.output_text || payload.output?.flatMap((item) => item.content || [])
+  if (payload?.status === 'incomplete') throw new Error(TRUNCATED_ERROR);
+  return payload?.output_text || payload?.output?.flatMap((item) => item.content || [])
     ?.filter((part) => part.type === 'output_text')
     ?.map((part) => part.text)
     ?.join('');
@@ -155,13 +158,39 @@ async function callAnthropic(settings, instruction, input, visibleTokens) {
     })
   });
 
-  const payload = await response.json();
+  const payload = await response.json().catch(() => null);
   if (!response.ok) {
     throw new Error(payload?.error?.message || `Anthropic-Fehler (${response.status})`);
   }
-  if (payload.stop_reason === 'max_tokens') throw new Error(TRUNCATED_ERROR);
-  if (payload.stop_reason === 'refusal') throw new Error('Das Modell hat die Anfrage abgelehnt.');
-  return payload.content?.filter((block) => block.type === 'text').map((block) => block.text).join('');
+  if (payload?.stop_reason === 'max_tokens') throw new Error(TRUNCATED_ERROR);
+  if (payload?.stop_reason === 'refusal') throw new Error('Das Modell hat die Anfrage abgelehnt.');
+  return payload?.content?.filter((block) => block.type === 'text').map((block) => block.text).join('');
+}
+
+async function callOpenCode(settings, instruction, input, visibleTokens) {
+  const response = await fetch('https://opencode.ai/zen/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${settings.apiKey}`
+    },
+    body: JSON.stringify({
+      model: settings.model.id,
+      messages: [
+        { role: 'system', content: instruction },
+        { role: 'user', content: input }
+      ],
+      max_tokens: visibleTokens
+    })
+  });
+
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(payload?.error?.message || `OpenCode-Fehler (${response.status})`);
+  }
+  const choice = payload?.choices?.[0];
+  if (choice?.finish_reason === 'length') throw new Error(TRUNCATED_ERROR);
+  return choice?.message?.content?.trim() || '';
 }
 function protectLineBreaks(text) {
   const breaks = [];

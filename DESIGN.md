@@ -2,35 +2,33 @@
 
 ## Direction
 
-Swiss Modernism for a focused browser utility: quiet, rational, precise, with a short green completion state.
+Minimalist Swiss utility: monochrome neutral surfaces, crisp 1px hairlines, one locked accent color, native-feeling controls, and full light + dark mode parity across popup, options, and on-page feedback.
 
-## Colors
+## Colors (Light / Dark)
 
-- Background: `#F8FAFC` (true cool off-white)
-- Surface: `#FFFFFF`
-- Ink: `#0F172A`
-- Muted ink: `#475569`
-- Border: `#E2E8F0`
-- Primary: `#1E3A5F`
-- Action: `#2563EB`
-- Success: `#059669`
-- Error: `#B42318`
+- Background: `#FAFAFA` / `#111113`
+- Surface: `#FFFFFF` / `#18181B`
+- Subtle: `#F4F4F5` / `#222226`
+- Border: `#E4E4E7` / `#2E2E33`
+- Ink: `#18181B` / `#FAFAFA`
+- Muted: `#71717A` / `#A1A1AA`
+- Accent (locked): `#2563EB` / `#60A5FA`
+- Success (semantic only): `#16A34A` / `#4ADE80`
+- Error (semantic only): `#DC2626` / `#F87171`
 
 ## Typography
 
-Use one system sans stack: `Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`. Labels are 12-13px, body is 14px, headings are 18-24px with normal letter spacing.
+One system sans stack everywhere: `-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif`. Monospace (`ui-monospace, SFMono-Regular, Consolas, monospace`) is used strictly for `<kbd>` and API key fields. Tabular numerals (`tabular-nums`) for timers and correction counts.
 
-## Layout
+## Shape Lock
 
-Use an 8px spacing rhythm, compact controls, and clear separation between setup, mode, and status. Popup width is 360px; options content caps at 760px. Avoid nested cards; use bordered sections only when they frame a real setting group.
+- Containers / toast: `10px`
+- Controls (buttons, inputs, segmented track): `8px`
+- Inner items (segmented active item, badges, `<kbd>`): `6px`
+- Dots / thumbs / avatars: `999px`
 
-## Motion
+## Layout & Motion
 
-Use 150-250ms ease-out transitions for controls. Correction feedback lives on the page, not in the extension UI, and follows a Claude-like warm language: terracotta (`#D97757`) highlight with a travelling shimmer while working, a rotating eight-ray spark and shimmering status text in a cream (`#FAF9F5`) serif toast, then a 560ms left-to-right reveal over the new text and a drawn checkmark. Always provide an instant/reduced-motion path.
-
-## Components
-
-- Segmented mode control for `Korrigieren` and `Umschreiben`.
-- Labeled API key input with show/hide affordance.
-- Primary action buttons with inline SVG icons.
-- Status row with semantic color and plain-language message.
+- 8px spacing rhythm, hairline borders instead of heavy shadows. Popup is `320px` wide; options is centered at `560px` max width.
+- Transitions are `120–180ms` ease-out (`cubic-bezier(0.23, 1, 0.32, 1)`).
+- On-page feedback is quiet and honest: subtle accent tint over the selection while working, brief fade and word underlines on changed words after replacement, and a compact solid-surface toast with spinner/check, elapsed time, and Undo button. No screen glows, particles, or artificial delays. Full `prefers-reduced-motion` support.

@@ -8,11 +8,7 @@
     highlightNodes: [],
     toastNode: null,
     toastTimer: 0,
-    phraseTimer: 0,
     clockTimer: 0,
-    particleTimer: 0,
-    highlightRects: [],
-    edge: null,
     ephemeral: [],
     ephemeralSince: 0,
     busy: false,
@@ -47,7 +43,7 @@
   });
 
   document.addEventListener('keydown', (event) => {
-    if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return;
+    if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'z') return;
     const element = getUndoOwner();
     const entry = element && state.undo.get(element);
     if (!entry || getElementText(element) !== entry.after) return;
@@ -78,21 +74,18 @@
     state.lastTarget = null;
     const startedAt = performance.now();
     const requestText = selectedText || target.text;
-    const phrases = mode === 'rewrite' ? REWRITE_PHRASES : CORRECT_PHRASES;
+    const workingLabel = mode === 'rewrite' ? 'Wird überarbeitet …' : 'Wird geprüft …';
 
     try {
-      // Effekte sind Zierde: ein Fehler darin darf die Korrektur nie blockieren.
       try {
         fadeEphemeral(true);
         state.highlightNodes = drawHighlights(target);
-        startAmbient();
-        showToast(phrases[0], 'info', { meta: modelLabel, phrases, clockFrom: startedAt });
+        showToast(workingLabel, 'info', { meta: modelLabel, clockFrom: startedAt });
       } catch {
-        stopAmbient(null, true);
+        clearHighlights(true);
       }
       const result = await requestThroughPort(requestText, mode);
       if (!result?.ok) throw new Error(result?.error || 'Unbekannter Fehler');
-      await wait(Math.max(0, 520 - (performance.now() - startedAt)));
 
       const elapsed = formatSeconds(performance.now() - startedAt);
       const diff = safely(() => diffWords(requestText, result.text));
@@ -109,10 +102,8 @@
           : diff && diff.count === 0 ? 'Keine Fehler gefunden' : 'Rechtschreibung korrigiert';
         showToast(title, 'success', { meta: modelLabel, clock: elapsed, pill, undo: target.element });
       }
-      stopAmbient('success');
     } catch (error) {
       clearHighlights();
-      stopAmbient('error');
       showToast(error.message || 'Korrektur fehlgeschlagen.', 'error');
     } finally {
       state.busy = false;
@@ -162,12 +153,18 @@
   function closestEditable(node) {
     if (document.designMode === 'on') return document.body;
     let element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+    let editable = null;
     while (element) {
-      if (element.isContentEditable && element.getAttribute?.('contenteditable') !== 'false') return element;
-      if (element.hasAttribute?.('contenteditable') && element.getAttribute('contenteditable') !== 'false') return element;
+      if (element.getAttribute?.('contenteditable') === 'false') {
+        if (editable) return editable;
+      } else if (element.isContentEditable || element.hasAttribute?.('contenteditable')) {
+        editable = element;
+      } else if (editable) {
+        return editable;
+      }
       element = element.parentElement || element.getRootNode?.().host || null;
     }
-    return null;
+    return editable;
   }
 
   function closestRoleEditor(node) {
@@ -337,10 +334,8 @@
   }
 
   // =========================================================
-  // Feedback-Effekte: Markierung, Aura, Funken, Reveal, Änderungen
+  // Feedback-Effekte: Markierung, Reveal, Änderungen
   // =========================================================
-
-  const PARTICLE_COLORS = ['#d97757', '#e8956f', '#f2b48f', '#c15f3c', '#d4728c', '#f0c9a8'];
 
   function prefersReducedMotion() {
     return matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -353,88 +348,23 @@
     return rects.filter((rect) => rect.width > 0 && rect.height > 0).slice(0, 80);
   }
 
-  function boundsOf(rects) {
-    if (!rects.length) return null;
-    const left = Math.min(...rects.map((rect) => rect.left));
-    const top = Math.min(...rects.map((rect) => rect.top));
-    const right = Math.max(...rects.map((rect) => rect.right));
-    const bottom = Math.max(...rects.map((rect) => rect.bottom));
-    return { left, top, right, bottom, width: right - left, height: bottom - top };
-  }
-
   function paintRects(rects, className, pad = 2) {
-    return rects.map((rect, index) => {
+    return rects.map((rect) => {
       const node = document.createElement('span');
       node.className = className;
       node.style.left = `${rect.left - pad}px`;
       node.style.top = `${rect.top - pad}px`;
       node.style.width = `${rect.width + pad * 2}px`;
       node.style.height = `${rect.height + pad * 2}px`;
-      node.style.setProperty('--rs-i', Math.min(index, 14));
       layer.appendChild(node);
       return node;
     });
   }
 
   function drawHighlights(target, instant = false) {
-    const rects = rectsFor(target);
-    state.highlightRects = rects;
-    const bounds = boundsOf(rects);
-    const nodes = bounds ? paintRects([bounds], 'rs-aura', 26) : [];
-    nodes.push(...paintRects(rects, 'rs-highlight'));
+    const nodes = paintRects(rectsFor(target), 'rs-highlight');
     if (instant) nodes.forEach((node) => node.classList.add('rs-no-intro'));
     return nodes;
-  }
-
-  function spawnParticle(x, y, { dx, dy, duration, size, delay = 0 }) {
-    const node = document.createElement('span');
-    node.className = 'rs-particle';
-    node.style.left = `${x}px`;
-    node.style.top = `${y}px`;
-    node.style.setProperty('--dx', `${dx}px`);
-    node.style.setProperty('--dy', `${dy}px`);
-    node.style.setProperty('--s', `${size}px`);
-    node.style.setProperty('--d', `${duration}ms`);
-    node.style.setProperty('--delay', `${delay}ms`);
-    node.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 360)}deg`);
-    node.style.setProperty('--c', PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)]);
-    layer.appendChild(node);
-    setTimeout(() => node.remove(), duration + delay + 120);
-  }
-
-  // Leuchtender Bildschirmrand und aufsteigende Funken, solange die KI arbeitet.
-  function startAmbient() {
-    stopAmbient(null, true);
-    if (prefersReducedMotion()) return;
-    const edge = document.createElement('div');
-    edge.className = 'rs-edge';
-    layer.prepend(edge);
-    state.edge = edge;
-    state.particleTimer = setInterval(() => {
-      const rects = state.highlightRects;
-      if (!rects.length || layer.querySelectorAll('.rs-particle').length > 16) return;
-      const rect = rects[Math.floor(Math.random() * rects.length)];
-      spawnParticle(rect.left + Math.random() * rect.width, rect.top + Math.random() * rect.height * 0.5, {
-        dx: (Math.random() - 0.5) * 26,
-        dy: -(16 + Math.random() * 24),
-        duration: 1100 + Math.random() * 700,
-        size: 5 + Math.random() * 5
-      });
-    }, 200);
-  }
-
-  function stopAmbient(outcome, immediate = false) {
-    clearInterval(state.particleTimer);
-    state.particleTimer = 0;
-    const edge = state.edge;
-    state.edge = null;
-    if (!edge) return;
-    if (immediate) {
-      edge.remove();
-      return;
-    }
-    edge.classList.add(outcome === 'success' ? 'rs-edge-success' : 'rs-edge-out');
-    setTimeout(() => edge.remove(), 1100);
   }
 
   // Position des neuen Textes nach dem Ersetzen, damit das Aufleuchten genau darauf liegt.
@@ -456,9 +386,11 @@
     try {
       const list = ranges.slice(0, 40);
       if (target.kind === 'input') {
-        return list.flatMap((range) => rectsFor({
-          kind: 'input', element: target.element, start: target.start + range.start, end: target.start + range.end
-        }, false));
+        return getInputRangesRects(
+          target.element,
+          list.map((range) => ({ start: target.start + range.start, end: target.start + range.end })),
+          false
+        ).slice(0, 80);
       }
       const located = locateRendered(target.element, replacement);
       if (!located) return [];
@@ -559,46 +491,37 @@
     fadeEphemeral(true);
     const revealRects = revealRectsFor(target, replacement);
     const nodes = paintRects(revealRects, 'rs-reveal');
-
-    if (!prefersReducedMotion()) {
-      revealRects.slice(0, 14).forEach((rect, index) => {
-        for (let k = 0; k < 4; k += 1) {
-          const fraction = (k + Math.random()) / 4;
-          spawnParticle(rect.left + rect.width * fraction, rect.top + rect.height * Math.random(), {
-            dx: (Math.random() - 0.3) * 34,
-            dy: -(12 + Math.random() * 30),
-            duration: 900 + Math.random() * 600,
-            size: 4 + Math.random() * 6,
-            delay: index * 60 + fraction * 560
-          });
-        }
-      });
-      const bounds = boundsOf(revealRects);
-      if (bounds) nodes.push(...paintRects([bounds], 'rs-ring', 7));
-    }
-
     const markRects = diff?.ranges?.length ? changeRectsFor(target, replacement, diff.ranges) : [];
     const marks = paintRects(markRects, 'rs-mark', 1);
 
-    state.ephemeral = [...nodes, ...marks];
+    const batch = [...nodes, ...marks];
+    state.ephemeral = batch;
     state.ephemeralSince = performance.now();
-    setTimeout(() => nodes.forEach((node) => node.remove()), 2700);
-    setTimeout(() => marks.forEach((node) => node.classList.add('rs-leaving')), 3800);
-    setTimeout(() => marks.forEach((node) => node.remove()), 4400);
+    setTimeout(() => nodes.forEach((node) => node.remove()), 600);
+    setTimeout(() => marks.forEach((node) => node.classList.add('rs-leaving')), 2400);
+    setTimeout(() => {
+      marks.forEach((node) => node.remove());
+      if (state.ephemeral === batch) state.ephemeral = [];
+    }, 2700);
   }
 
   // Nach dem Scrollen stimmen die festen Positionen nicht mehr; Effekte dann sanft ausblenden.
   function fadeEphemeral(force = false) {
     if (!state.ephemeral.length) return;
-    if (!force && performance.now() - state.ephemeralSince < 400) return;
+    if (!force && performance.now() - state.ephemeralSince < 300) return;
     const nodes = state.ephemeral;
     state.ephemeral = [];
     nodes.forEach((node) => node.classList.add('rs-leaving'));
-    setTimeout(() => nodes.forEach((node) => node.remove()), 500);
+    setTimeout(() => nodes.forEach((node) => node.remove()), 240);
   }
   function getInputSelectionRects(target, allowFallback = true) {
-    const elementRect = target.element.getBoundingClientRect();
-    const style = getComputedStyle(target.element);
+    return getInputRangesRects(target.element, [{ start: target.start, end: target.end }], allowFallback);
+  }
+
+  function getInputRangesRects(element, ranges, allowFallback = true) {
+    if (!ranges.length) return [];
+    const elementRect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
     const mirror = document.createElement('div');
     const properties = [
       'boxSizing', 'width', 'height', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
@@ -610,18 +533,28 @@
     Object.assign(mirror.style, {
       position: 'fixed', left: `${elementRect.left}px`, top: `${elementRect.top}px`,
       visibility: 'hidden', pointerEvents: 'none', overflow: 'hidden',
-      whiteSpace: target.element instanceof HTMLInputElement ? 'pre' : 'pre-wrap',
+      whiteSpace: element instanceof HTMLInputElement ? 'pre' : 'pre-wrap',
       overflowWrap: 'break-word'
     });
-    mirror.append(document.createTextNode(target.element.value.slice(0, target.start)));
-    const selected = document.createElement('span');
-    selected.textContent = target.element.value.slice(target.start, target.end) || ' ';
-    mirror.append(selected);
-    document.body.appendChild(mirror);
-    mirror.scrollTop = target.element.scrollTop;
-    mirror.scrollLeft = target.element.scrollLeft;
-    const rects = Array.from(selected.getClientRects()).filter((rect) =>
-      rect.bottom >= elementRect.top && rect.top <= elementRect.bottom && rect.right >= elementRect.left && rect.left <= elementRect.right
+    const value = element.value;
+    const spans = [];
+    let cursor = 0;
+    for (const range of ranges) {
+      if (range.start > cursor) mirror.append(document.createTextNode(value.slice(cursor, range.start)));
+      const span = document.createElement('span');
+      span.textContent = value.slice(range.start, range.end) || ' ';
+      mirror.append(span);
+      spans.push(span);
+      cursor = range.end;
+    }
+    if (cursor < value.length) mirror.append(document.createTextNode(value.slice(cursor)));
+    (document.body || document.documentElement).appendChild(mirror);
+    mirror.scrollTop = element.scrollTop;
+    mirror.scrollLeft = element.scrollLeft;
+    const rects = spans.flatMap((span) => Array.from(span.getClientRects())).filter((rect) =>
+      rect.width > 0 && rect.height > 0
+      && rect.bottom >= elementRect.top && rect.top <= elementRect.bottom
+      && rect.right >= elementRect.left && rect.left <= elementRect.right
     );
     mirror.remove();
     return rects.length || !allowFallback ? rects : [elementRect];
@@ -669,8 +602,8 @@
     if (!inserted) {
       range.deleteContents();
       range.insertNode(createTextFragment(replacement));
+      dispatchInput(target.element, replacement, 'insertText');
     }
-    dispatchInput(target.element, replacement, 'insertText');
     state.undo.set(target.element, { before, after: target.element.innerText });
   }
 
@@ -706,7 +639,8 @@
     const prefix = document.createRange();
     prefix.selectNodeContents(root);
     prefix.setEnd(range.startContainer, range.startOffset);
-    return { start: prefix.toString().length, end: prefix.toString().length + range.toString().length };
+    const start = prefix.toString().length;
+    return { start, end: start + range.toString().length };
   }
 
   function rangeFromTextOffsets(root, start, end) {
@@ -732,7 +666,7 @@
 
   function getUndoOwner() {
     const active = deepActiveElement();
-    return findTextControl(active) || closestEditable(active);
+    return findTextControl(active) || closestEditable(active) || closestRoleEditor(active);
   }
 
   function getElementText(element) {
@@ -756,7 +690,7 @@
       helper.value = text;
       helper.style.position = 'fixed';
       helper.style.opacity = '0';
-      document.body.appendChild(helper);
+      (document.body || document.documentElement).appendChild(helper);
       helper.select();
       const copied = document.execCommand('copy');
       helper.remove();
@@ -769,7 +703,7 @@
       const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       let settled = false;
       let port;
-      const timeout = setTimeout(() => finish(new Error('Die OpenAI-Anfrage hat zu lange gedauert.')), 60000);
+      const timeout = setTimeout(() => finish(new Error('Die Anfrage hat zu lange gedauert.')), 60000);
 
       const finish = (error, result) => {
         if (settled) return;
@@ -813,13 +747,12 @@
   function clearHighlights(immediate = false) {
     const nodes = state.highlightNodes;
     state.highlightNodes = [];
-    if (!immediate) state.highlightRects = [];
     if (immediate) {
       nodes.forEach((node) => node.remove());
       return;
     }
     nodes.forEach((node) => node.classList.add('rs-leaving'));
-    setTimeout(() => nodes.forEach((node) => node.remove()), 340);
+    setTimeout(() => nodes.forEach((node) => node.remove()), 180);
   }
 
   function undoElement(element) {
@@ -838,20 +771,6 @@
     return `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
   }
 
-  const CORRECT_PHRASES = [
-    'Rechtschreibung wird geprüft …',
-    'Kommas werden gesetzt …',
-    'Tippfehler werden aufgespürt …',
-    'Grammatik wird abgestimmt …',
-    'Letzter Feinschliff …'
-  ];
-  const REWRITE_PHRASES = [
-    'Text wird überarbeitet …',
-    'Formulierungen werden geglättet …',
-    'Am Ton wird gefeilt …',
-    'Lesefluss wird verbessert …',
-    'Letzter Feinschliff …'
-  ];
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
   function svgNode(name, attributes = {}) {
@@ -860,46 +779,21 @@
     return node;
   }
 
-  // Claude-Funke: acht Strahlen, die nacheinander aufleuchten, mit pulsierendem Kern.
-  function buildSpark() {
-    const svg = svgNode('svg', { viewBox: '0 0 24 24', class: 'rs-spark', 'aria-hidden': 'true' });
-    for (let index = 0; index < 8; index += 1) {
-      const angle = (index * Math.PI) / 4;
-      const inner = index % 2 ? 5 : 3.6;
-      const outer = index % 2 ? 8.8 : 10.8;
-      const line = svgNode('line', {
-        class: 'rs-petal',
-        x1: 12 + Math.cos(angle) * inner, y1: 12 + Math.sin(angle) * inner,
-        x2: 12 + Math.cos(angle) * outer, y2: 12 + Math.sin(angle) * outer
-      });
-      line.style.setProperty('--rs-p', index);
-      svg.appendChild(line);
-    }
-    svg.appendChild(svgNode('circle', { class: 'rs-spark-core', cx: 12, cy: 12, r: 1.6 }));
+  function buildSpinner() {
+    const svg = svgNode('svg', { viewBox: '0 0 20 20', class: 'rs-spinner', 'aria-hidden': 'true' });
+    svg.appendChild(svgNode('circle', { class: 'rs-spinner-track', cx: 10, cy: 10, r: 7 }));
+    svg.appendChild(svgNode('path', { d: 'M10 3a7 7 0 0 1 7 7' }));
     return svg;
   }
 
-  function buildBadge(tone) {
-    const svg = svgNode('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
-    const error = tone === 'error';
-    if (!error) {
-      svg.appendChild(svgNode('circle', { class: 'rs-badge-pulse', cx: 12, cy: 12, r: 11 }));
-      for (let index = 0; index < 8; index += 1) {
-        const angle = (index * Math.PI) / 4 + Math.PI / 8;
-        svg.appendChild(svgNode('line', {
-          class: 'rs-ray',
-          x1: 12 + Math.cos(angle) * 13.5, y1: 12 + Math.sin(angle) * 13.5,
-          x2: 12 + Math.cos(angle) * 16.5, y2: 12 + Math.sin(angle) * 16.5
-        }));
-      }
-    }
-    svg.appendChild(svgNode('circle', { class: `rs-badge-ring${error ? ' rs-error' : ''}`, cx: 12, cy: 12, r: 11 }));
-    const strokeClass = `rs-badge-stroke${error ? ' rs-error' : ''}`;
-    if (error) {
-      svg.appendChild(svgNode('path', { class: strokeClass, d: 'M12 7.2v6' }));
-      svg.appendChild(svgNode('path', { class: strokeClass, d: 'M12 16.6v.1' }));
+  function buildStatusIcon(tone) {
+    const svg = svgNode('svg', { viewBox: '0 0 20 20', class: tone === 'error' ? 'rs-icon-error' : 'rs-icon-success', 'aria-hidden': 'true' });
+    if (tone === 'error') {
+      svg.appendChild(svgNode('circle', { cx: 10, cy: 10, r: 8 }));
+      svg.appendChild(svgNode('path', { d: 'M10 6.5v4.5' }));
+      svg.appendChild(svgNode('path', { d: 'M10 13.8v.1' }));
     } else {
-      svg.appendChild(svgNode('path', { class: `${strokeClass} rs-check`, d: 'M7.4 12.4l3 3 6.2-6.6' }));
+      svg.appendChild(svgNode('path', { d: 'M4.5 10.5l3.5 3.5 7.5-8' }));
     }
     return svg;
   }
@@ -915,7 +809,6 @@
     const icon = element('span', 'rs-icon');
     const body = element('div', 'rs-body');
     const message = element('div', 'rs-msg');
-    message.append(element('span', 'rs-msg-text'));
     const metaRow = element('div', 'rs-meta-row');
     metaRow.append(element('span', 'rs-meta'), element('span', 'rs-clock'));
     const titleRow = element('div', 'rs-title-row');
@@ -925,18 +818,6 @@
     progress.append(element('span', 'rs-progress-bar'));
     toast.append(icon, body, element('div', 'rs-actions'), progress);
     return toast;
-  }
-
-  function setToastText(toast, message, animate) {
-    const text = toast.querySelector('.rs-msg-text');
-    if (text.textContent === message) return;
-    text.textContent = message;
-    text.dataset.text = message;
-    if (!animate) return;
-    const wrapper = toast.querySelector('.rs-msg');
-    wrapper.classList.remove('rs-msg-in');
-    void wrapper.offsetWidth;
-    wrapper.classList.add('rs-msg-in');
   }
 
   function restartClass(node, className) {
@@ -950,11 +831,10 @@
     toast.classList.add('rs-out');
     if (state.toastNode === toast) {
       state.toastNode = null;
-      clearInterval(state.phraseTimer);
       clearInterval(state.clockTimer);
       clearTimeout(state.toastTimer);
     }
-    setTimeout(() => toast.remove(), 300);
+    setTimeout(() => toast.remove(), 170);
   }
 
   function nudgeToast() {
@@ -969,10 +849,7 @@
     return button;
   }
 
-  // options: meta (Modellzeile), clockFrom (Live-Stoppuhr), clock (fester Zeitwert),
-  // phrases (wechselnde Statustexte), pill (Zähler), undo (Element für „Rückgängig“).
   function showToast(message, tone, options = {}) {
-    clearInterval(state.phraseTimer);
     clearInterval(state.clockTimer);
     clearTimeout(state.toastTimer);
     let toast = state.toastNode;
@@ -982,16 +859,14 @@
       layer.appendChild(toast);
       state.toastNode = toast;
     }
-    const motion = !prefersReducedMotion();
-    const fromWidth = reuse ? toast.getBoundingClientRect().width : 0;
 
     const previousTone = toast.dataset.tone;
     toast.dataset.tone = tone;
     toast.setAttribute('role', tone === 'error' ? 'alert' : 'status');
     if (!reuse || previousTone !== tone) {
-      toast.querySelector('.rs-icon').replaceChildren(tone === 'info' ? buildSpark() : buildBadge(tone));
+      toast.querySelector('.rs-icon').replaceChildren(tone === 'info' ? buildSpinner() : buildStatusIcon(tone));
     }
-    setToastText(toast, message, reuse);
+    toast.querySelector('.rs-msg').textContent = message;
     if (options.meta !== undefined) toast.querySelector('.rs-meta').textContent = options.meta;
 
     const clock = toast.querySelector('.rs-clock');
@@ -1003,11 +878,7 @@
       clock.textContent = options.clock || '';
     }
 
-    const pill = toast.querySelector('.rs-pill');
-    if (pill.textContent !== (options.pill || '')) {
-      pill.textContent = options.pill || '';
-      restartClass(pill, 'rs-pill');
-    }
+    toast.querySelector('.rs-pill').textContent = options.pill || '';
 
     const actions = toast.querySelector('.rs-actions');
     actions.replaceChildren();
@@ -1022,31 +893,11 @@
     if (tone === 'success') {
       void bar.offsetWidth;
       progress.classList.add('rs-countdown');
-      if (motion) {
+      if (!prefersReducedMotion()) {
         bar.onanimationend = (event) => { if (event.animationName === 'rs-countdown') dismissToast(toast); };
       } else {
-        state.toastTimer = setTimeout(() => dismissToast(toast), 4600);
-      }
-    }
-    if (tone === 'error' && reuse) restartClass(toast, 'rs-shake');
-
-    if (options.phrases?.length > 1) {
-      let index = 0;
-      state.phraseTimer = setInterval(() => {
-        index = (index + 1) % options.phrases.length;
-        setToastText(toast, options.phrases[index], true);
-      }, 2400);
-    }
-
-    // Breite weich morphen, wenn sich der Inhalt ändert.
-    if (reuse && motion) {
-      const toWidth = toast.getBoundingClientRect().width;
-      if (Math.abs(toWidth - fromWidth) > 1) {
-        toast.animate([{ width: `${fromWidth}px` }, { width: `${toWidth}px` }], {
-          duration: 460, easing: 'cubic-bezier(.16, 1, .3, 1)'
-        });
+        state.toastTimer = setTimeout(() => dismissToast(toast), 4000);
       }
     }
   }
-  function wait(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
 })();

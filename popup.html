@@ -10,41 +10,35 @@
 <body>
   <main class="shell">
     <header class="header">
-      <div class="mark" aria-hidden="true">R</div>
-      <div>
-        <h1>Rechtschreibung</h1>
-        <p>Schweizer Deutsch, direkt im Text.</p>
-      </div>
+      <h1>Rechtschreibung</h1>
+      <span class="status" aria-live="polite">
+        <span class="status-dot" id="status-dot" aria-hidden="true"></span>
+        <span id="status-title">Prüfe …</span>
+      </span>
     </header>
+    <p class="status-copy" id="status-copy">Einstellungen werden geladen.</p>
 
-    <section class="status" aria-live="polite">
-      <span class="status-dot" id="status-dot"></span>
-      <div>
-        <strong id="status-title">Wird geprüft ...</strong>
-        <p id="status-copy">Einstellungen werden geladen.</p>
+    <section class="controls" aria-label="Modell und Denkaufwand">
+      <div class="group">
+        <span class="group-label" id="quick-model-label">Modell</span>
+        <div class="segmented" id="model-choices" role="radiogroup" aria-labelledby="quick-model-label"></div>
+      </div>
+
+      <div class="group" id="effort-group">
+        <span class="group-label" id="quick-effort-label">Denkaufwand</span>
+        <div id="effort-slider"></div>
       </div>
     </section>
 
-    <section class="quick" aria-label="Modell und Denkaufwand">
-      <span class="quick-label" id="quick-model-label">Modell</span>
-      <div class="segmented" id="model-choices" role="radiogroup" aria-labelledby="quick-model-label"></div>
-      <span class="quick-label" id="quick-effort-label">Denkaufwand</span>
-      <div id="effort-slider"></div>
-    </section>
+    <a class="update-bar" id="update-bar" hidden target="_blank" rel="noopener noreferrer">
+      <span id="update-text"></span>
+      <span aria-hidden="true">↓</span>
+    </a>
 
-    <section class="workflow" aria-labelledby="workflow-title">
-      <h2 id="workflow-title">So verwendest du es</h2>
-      <ol>
-        <li><span>1</span><p>Text in einem Eingabefeld markieren.</p></li>
-        <li><span>2</span><p>Rechtsklick und eine Korrektur wählen.</p></li>
-        <li><span>3</span><p>Mit <kbd>Strg</kbd> + <kbd>Z</kbd> zurückgehen.</p></li>
-      </ol>
-    </section>
-
-    <button class="button" id="open-options" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6l-.04.08V22h-4v-1.92l-.04-.08a1.7 1.7 0 0 0-1-.6 1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1l-.08-.04H2v-4h1.92L4 9.92a1.7 1.7 0 0 0 .6-1 1.7 1.7 0 0 0-.34-1.88L4.2 6.98l2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6l.04-.08V2h4v1.92l.04.08a1.7 1.7 0 0 0 1 .6 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.1.4.32.75.6 1l.08.04H22v4h-1.92L20 14a1.7 1.7 0 0 0-.6 1Z"/></svg>
-      Einstellungen
-    </button>
+    <footer class="footer">
+      <p class="hint">Text markieren, Rechtsklick wählen · <kbd>Strg</kbd>+<kbd>Z</kbd> rückgängig</p>
+      <button class="button" id="open-options" type="button">Einstellungen</button>
+    </footer>
   </main>
   <script src="models.js"></script>
   <script src="effort-slider.js"></script>

@@ -14,14 +14,17 @@
     container.classList.add('es');
 
     const head = element('div', 'es-head');
-    const value = element('div', 'es-value');
-    const sub = element('div', 'es-sub');
+    const meta = element('div', 'es-meta');
+    const value = element('span', 'es-value');
     const reset = element('button', 'es-reset');
     reset.type = 'button';
     reset.innerHTML = RESET_ICON;
     reset.title = 'Auf Standard zurücksetzen';
     reset.setAttribute('aria-label', 'Denkaufwand auf Standard zurücksetzen');
-    head.append(value, sub, reset);
+    meta.append(value, reset);
+
+    const sub = element('div', 'es-sub');
+    head.append(meta, sub);
 
     const track = element('div', 'es-track');
     const rail = element('div', 'es-rail');
@@ -51,13 +54,8 @@
       input.setAttribute('aria-valuetext', effort.label);
       reset.classList.toggle('es-hidden', effort.value === defaultValue);
       reset.tabIndex = effort.value === defaultValue ? -1 : 0;
+      value.textContent = effort.label;
       sub.textContent = effort.hint;
-      if (value.textContent !== effort.label) {
-        value.textContent = effort.label;
-        value.classList.remove('es-pop');
-        void value.offsetWidth;
-        value.classList.add('es-pop');
-      }
     }
 
     function set(next) {

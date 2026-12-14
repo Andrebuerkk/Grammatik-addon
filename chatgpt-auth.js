@@ -217,7 +217,9 @@ async function processChatGPTCallback(tabId, url) {
 
 async function validateIdToken(idToken, clientId, nonce) {
   if (!idToken) throw new Error('Die Anmeldung lieferte kein ID-Token.');
-  const [headerPart, payloadPart, signaturePart] = idToken.split('.');
+  const parts = idToken.split('.');
+  if (parts.length !== 3) throw new Error('Das ID-Token hat ein ungültiges Format.');
+  const [headerPart, payloadPart, signaturePart] = parts;
   const decoder = new TextDecoder();
   const header = JSON.parse(decoder.decode(base64UrlToBytes(headerPart)));
   const claims = JSON.parse(decoder.decode(base64UrlToBytes(payloadPart)));
@@ -306,6 +308,7 @@ async function revokeRefreshToken(refreshToken, clientId) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const config = await discovery();
+      if (!config?.revocation_endpoint) return false;
       const response = await fetch(config.revocation_endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -325,7 +328,7 @@ async function chatgptLogout() {
   const { chatgptAuth: auth } = await chrome.storage.local.get({ chatgptAuth: null });
   const revoked = auth?.refreshToken ? await revokeRefreshToken(auth.refreshToken, auth.clientId) : true;
   await clearChatGPTTokens(auth);
-  await chrome.storage.local.set({ openaiAuth: 'apikey' });
+  await chrome.storage.local.set({ openaiAuth: 'apikey', chatgptModels: [] });
   return { revoked };
 }
 async function refreshChatGPTModels(accessToken) {
@@ -363,7 +366,9 @@ async function callOpenAIWithChatGPT(settings, instruction, input, retried = fal
     if (response.status === 401 && !retried) {
       // Zugriffstoken abgelehnt: einmal erneuern; erst ein endgültiger Refresh-Fehler meldet ab.
       const { chatgptAuth } = await chrome.storage.local.get({ chatgptAuth: null });
-      await chrome.storage.local.set({ chatgptAuth: { ...chatgptAuth, expiresAt: 0 } });
+      if (chatgptAuth?.refreshToken) {
+        await chrome.storage.local.set({ chatgptAuth: { ...chatgptAuth, expiresAt: 0 } });
+      }
       return callOpenAIWithChatGPT(settings, instruction, input, true);
     }
     const code = payload?.error?.code;
@@ -375,6 +380,7 @@ async function callOpenAIWithChatGPT(settings, instruction, input, retried = fal
 }
 // Liest den Server-Sent-Events-Stream der Responses API und setzt den Text zusammen.
 async function readResponseStream(response) {
+  if (!response.body) throw new Error('Die Antwort enthielt keinen Datenstrom.');
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
@@ -408,15 +414,20 @@ async function readResponseStream(response) {
     }
   };
 
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const blocks = buffer.split(/\r?\n\r?\n/);
-    buffer = blocks.pop();
-    blocks.forEach(handle);
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split(/\r?\n\r?\n/);
+      buffer = blocks.pop();
+      blocks.forEach(handle);
+    }
+    buffer += decoder.decode();
+    if (buffer.trim()) handle(buffer);
+  } finally {
+    reader.releaseLock();
   }
-  if (buffer.trim()) handle(buffer);
   if (!completed) throw new Error('Die Antwort wurde unterbrochen. Der Originaltext wurde nicht verändert.');
   return text;
 }

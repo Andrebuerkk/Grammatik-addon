@@ -1,41 +1,33 @@
 # Rechtschreibung
 
-Persönliche Chrome-Erweiterung für Schweizer Rechtschreibkorrektur mit GPT-5.6 Luna (OpenAI) oder Claude Haiku 5.5 (Anthropic). Markierter Text kann über das Kontextmenü korrigiert oder moderat umgeschrieben werden. Während der Bearbeitung leuchtet der Bildschirmrand in warmen Claude-Farben, die Markierung erhält einen rotierenden Verlaufsrahmen mit Lichtstreifen und aufsteigenden Funken, und eine Statuskarte zeigt Live-Stoppuhr und wechselnde Statustexte. Danach wird der neue Text mit einem Wisch-Reveal enthüllt, die tatsächlich geänderten Wörter werden kurz markiert, und die Karte meldet die Anzahl Korrekturen mit einem **Rückgängig**-Button. `Strg+Z` stellt die vorherige Fassung wieder her.
+Chrome-Erweiterung für Schweizer Rechtschreibkorrektur (`ss` statt `ß`) und natürliches Umschreiben direkt im Textfeld.
+
+## Funktionen
+
+- **Rechtschreibung korrigieren:** Korrigiert Rechtschreibung, Grammatik und Zeichensetzung ohne Stiländerung.
+- **Umschreiben + korrigieren:** Verbessert Klarheit und entfernt typische KI-Floskeln (Humanizer, basierend auf [blader/humanizer](https://github.com/blader/humanizer), MIT).
+- **Zeilengetreu & reversibel:** Zeilenumbrüche bleiben erhalten; `Strg+Z` oder **Rückgängig** stellt das Original wieder her. In nicht editierbarem Text wird das Ergebnis kopiert.
+- **Update-Check:** Prüft alle 12 Stunden automatisch GitHub Releases (Fallback: `main/manifest.json`) und bietet neue Versionen als ZIP an.
 
 ## Installation
 
-1. In Chrome `chrome://extensions` öffnen.
-2. Oben rechts den **Entwicklermodus** aktivieren.
-3. **Entpackte Erweiterung laden** wählen.
-4. Diesen Projektordner auswählen: `H:\Projekte\Rechtsschreibung Addon`.
-5. Das Erweiterungssymbol anklicken und **Einstellungen** öffnen.
-6. Modell und Denkaufwand wählen, den passenden API-Key (OpenAI oder Anthropic) eintragen, speichern und optional die Verbindung testen.
-
-Nach einer Aktualisierung im Projektordner auf `chrome://extensions` bei der Erweiterung auf **Neu laden** klicken. Bereits geöffnete Webseiten danach einmal neu laden; alternativ injiziert Version 1.3.0 das Seitenskript beim ersten Kontextmenü-Klick automatisch nach.
+1. `chrome://extensions` öffnen und **Entwicklermodus** aktivieren.
+2. **Entpackte Erweiterung laden** klicken und den Projektordner wählen.
+3. Erweiterungssymbol klicken → **Einstellungen** → Modell wählen und API-Key (oder ChatGPT-Abo) hinterlegen.
 
 ## Verwendung
 
-1. Text in einem normalen Eingabefeld, einer Textarea oder einem `contenteditable`-Editor markieren.
-2. Rechtsklick und **Rechtschreibung korrigieren** oder **Umschreiben + korrigieren** wählen.
-3. Nach dem Ersetzen bei Bedarf `Strg+Z` drücken.
+Text markieren → Rechtsklick → **Rechtschreibung korrigieren** oder **Umschreiben + korrigieren**.
 
-In nicht editierbarem Seitentext wird das korrigierte Ergebnis in die Zwischenablage kopiert. Eingebettete Editoren in Frames werden framegenau angesprochen.
+## Modelle
 
-Modell und Denkaufwand lassen sich im Popup und in den Einstellungen umstellen. Der Aufwand wird mit einem Slider gewählt (Zurücksetzen-Symbol oben rechts stellt den Standard wieder her) und pro Modell gemerkt:
+| Modell | Anbieter | ID | Preis (In / Out pro 1M) |
+| --- | --- | --- | --- |
+| GPT-6 Luna | OpenAI | `gpt-6-luna` | $0.10 / $0.50 |
+| GPT-5 Nano | OpenAI | `gpt-5-nano` | $0.05 / $0.40 |
+| Claude Haiku 5.5 | Anthropic | `claude-haiku-5-5` | $0.10 / $0.50 |
+| DeepSeek V4.1 Flash | OpenCode Zen | `deepseek-v4.1-flash-free` | Gratis |
 
-| Modell | ID | Denkaufwand (Standard fett) |
-| --- | --- | --- |
-| GPT-5.6 Luna | `gpt-5.6-luna` | **Aus**, Niedrig, Mittel, Hoch, Sehr hoch |
-| Claude Haiku 5.5 | `claude-haiku-5-5` | **Niedrig**, Mittel, Hoch, Sehr hoch, Maximal |
+## Datenschutz
 
-Bei höherem Aufwand wird das Token-Limit der Anfrage entsprechend erhöht. Wird eine Antwort trotzdem abgeschnitten, bleibt der Originaltext unverändert und es erscheint ein Hinweis.
-
-## Datenschutz und Grenzen
-
-Die API-Keys liegen lokal in `chrome.storage.local` und sind nicht verschlüsselt. Markierter Text wird nur bei einer gestarteten Korrektur an die API des gewählten Modells gesendet (OpenAI Responses API bzw. Anthropic Messages API).
-
-Chrome-interne Seiten wie `chrome://extensions` erlauben keine Content Scripts. Stark angepasste Editoren, die keinen normalen DOM-Text verwenden, können das direkte Ersetzen blockieren.
-
-## Lokale Pruefung
-
-Die JavaScript-Dateien lassen sich mit `node --check` prüfen. `scripts/verify-ui.cjs` testet mit Playwright Popup, responsive Einstellungen, Animation, Textarea, `contenteditable`, Kopier-Fallback und Undo. `scripts/verify-background.cjs` testet die framegenaue Nachinjektion. `scripts/verify-extension.cjs` lädt die Erweiterung real in Chromium und prüft Zustellung, Animation, API-Rückweg, Ersetzung und Undo. Screenshots landen unter `output/playwright/`.
+API-Keys und optionale ChatGPT-Token liegen nur lokal in `chrome.storage.local`. Markierter Text wird ausschliesslich beim Starten einer Korrektur an die gewählte API gesendet.

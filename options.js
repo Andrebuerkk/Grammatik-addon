@@ -1,8 +1,19 @@
 const form = document.querySelector('#settings-form');
 const modelChoices = document.querySelector('#model-choices');
-const keyInputs = { openai: document.querySelector('#key-openai'), anthropic: document.querySelector('#key-anthropic') };
+const effortField = document.querySelector('#effort-field');
+const keyInputs = {
+  openai: document.querySelector('#key-openai'),
+  anthropic: document.querySelector('#key-anthropic'),
+  opencode: document.querySelector('#key-opencode')
+};
 const testButton = document.querySelector('#test-button');
 const status = document.querySelector('#form-status');
+const updateUI = {
+  version: document.querySelector('#version-label'),
+  status: document.querySelector('#update-status'),
+  download: document.querySelector('#update-download'),
+  check: document.querySelector('#update-check')
+};
 const chatgpt = {
   panel: document.querySelector('#chatgpt-panel'),
   keyPanel: document.querySelector('#openai-key-panel'),
@@ -19,7 +30,7 @@ const DEFAULT_CHATGPT_HINT = chatgpt.hint.textContent;
 let loginStatus = null;
 let chatgptModels = [];
 
-const state = { ...RS.STORAGE_DEFAULTS };
+const state = { ...RS.STORAGE_DEFAULTS, efforts: {} };
 const effortSlider = RS.mountEffortSlider(document.querySelector('#effort-slider'), {
   onChange: (effort) => {
     state.efforts = { ...state.efforts, [RS.resolve(state).model.id]: effort };
@@ -27,39 +38,90 @@ const effortSlider = RS.mountEffortSlider(document.querySelector('#effort-slider
   }
 });
 
-chrome.storage.local.get({ ...RS.STORAGE_DEFAULTS, chatgptModels: [] }).then((stored) => {
+modelChoices.replaceChildren(...RS.MODELS.map((model) => {
+  const label = document.createElement('label');
+  label.className = 'choice';
+  const input = radio('model', model.id, false);
+  input.addEventListener('change', () => { state.model = model.id; render(); });
+  const text = document.createElement('span');
+  text.className = 'choice-text';
+  const title = document.createElement('strong');
+  title.textContent = model.label;
+  const blurb = document.createElement('span');
+  blurb.textContent = model.blurb;
+  text.append(title, blurb);
+  const badge = document.createElement('span');
+  badge.className = 'choice-badge';
+  badge.textContent = model.price ? `${model.providerLabel} · ${model.price}` : model.providerLabel;
+  label.append(input, text, badge);
+  return label;
+}));
+
+chrome.storage.local.get({ ...RS.STORAGE_DEFAULTS, chatgptModels: [], updateInfo: null }).then((stored) => {
   chatgptModels = stored.chatgptModels || [];
+  const updateInfo = stored.updateInfo || null;
   delete stored.chatgptModels;
+  delete stored.updateInfo;
   Object.assign(state, stored, { efforts: { ...(stored.efforts || {}) } });
   state.model = RS.resolve(state).model.id;
   keyInputs.openai.value = state.apiKey;
   keyInputs.anthropic.value = state.anthropicKey;
+  keyInputs.opencode.value = state.opencodeKey;
   render();
+  renderUpdate(updateInfo);
+});
+
+function renderUpdate(info, errorMessage = '') {
+  const current = chrome.runtime.getManifest?.().version || info?.currentVersion || '–';
+  updateUI.version.textContent = `Version ${current}`;
+  if (errorMessage) {
+    updateUI.status.textContent = errorMessage;
+    updateUI.status.dataset.tone = 'error';
+    updateUI.download.hidden = true;
+    return;
+  }
+  updateUI.status.dataset.tone = '';
+  if (info?.updateAvailable) {
+    updateUI.status.textContent = `Version ${info.latestVersion} verfügbar. ZIP entpacken und auf chrome://extensions neu laden.`;
+    updateUI.download.href = info.downloadUrl;
+    updateUI.download.textContent = `v${info.latestVersion} laden`;
+    updateUI.download.hidden = false;
+  } else if (info?.checkedAt) {
+    updateUI.status.textContent = `Aktuell (v${info.latestVersion}).`;
+    updateUI.download.hidden = true;
+  } else {
+    updateUI.status.textContent = 'Prüft automatisch alle 12 Stunden über GitHub.';
+    updateUI.download.hidden = true;
+  }
+}
+
+updateUI.check.addEventListener('click', async () => {
+  updateUI.check.disabled = true;
+  updateUI.check.textContent = 'Prüfe …';
+  try {
+    const response = await chrome.runtime.sendMessage({ type: 'RS_CHECK_UPDATES', force: true });
+    if (!response?.ok) throw new Error(response?.error || 'Update-Prüfung fehlgeschlagen.');
+    renderUpdate(response.updateInfo);
+  } catch (error) {
+    renderUpdate(null, error.message);
+  } finally {
+    updateUI.check.disabled = false;
+    updateUI.check.textContent = 'Prüfen';
+  }
 });
 
 function render() {
   const current = RS.resolve(state);
 
-  modelChoices.replaceChildren(...RS.MODELS.map((model) => {
-    const label = document.createElement('label');
-    label.className = 'choice';
-    const input = radio('model', model.id, model.id === current.model.id);
-    input.addEventListener('change', () => { state.model = model.id; render(); });
-    const text = document.createElement('span');
-    text.className = 'choice-text';
-    const title = document.createElement('strong');
-    title.textContent = model.label;
-    const blurb = document.createElement('span');
-    blurb.textContent = model.blurb;
-    text.append(title, blurb);
-    const badge = document.createElement('span');
-    badge.className = 'choice-badge';
-    badge.textContent = model.providerLabel;
-    label.append(input, text, badge);
-    return label;
-  }));
+  modelChoices.querySelectorAll('input[name="model"]').forEach((input) => {
+    input.checked = input.value === current.model.id;
+  });
 
-  effortSlider.set({ efforts: current.model.efforts, value: current.effort, defaultValue: current.model.defaultEffort });
+  const hasEfforts = current.model.efforts.length > 0;
+  effortField.hidden = !hasEfforts;
+  if (hasEfforts) {
+    effortSlider.set({ efforts: current.model.efforts, value: current.effort, defaultValue: current.model.defaultEffort });
+  }
 
   renderChatGPT();
 
@@ -94,10 +156,14 @@ function renderChatGPT() {
   if (pending) hint = 'Schliesse die Anmeldung im geöffneten Tab ab. Der Tab schliesst sich danach automatisch.';
   if (loginStatus?.state === 'error' || loginStatus?.state === 'cancelled') { hint = loginStatus.message; tone = 'error'; }
   if (signedIn) {
+    const current = RS.resolve(state);
+    const openaiModel = current.model.provider === 'openai'
+      ? current.model
+      : RS.MODELS.find((item) => item.provider === 'openai');
     const slugs = chatgptModels.map((model) => model.slug);
-    hint = 'Anfragen an GPT-5.6 Luna laufen über dein ChatGPT-Abo und dessen Kontingent.';
-    if (slugs.length && !slugs.includes('gpt-5.6-luna')) {
-      hint = `GPT-5.6 Luna ist für dein Konto über ChatGPT nicht freigegeben. Verfügbar: ${slugs.slice(0, 6).join(', ')}.`;
+    hint = `Anfragen an ${openaiModel.label} laufen über dein ChatGPT-Abo und dessen Kontingent.`;
+    if (slugs.length && !slugs.includes(openaiModel.id)) {
+      hint = `${openaiModel.label} ist für dein Konto über ChatGPT nicht freigegeben. Verfügbar: ${slugs.slice(0, 6).join(', ')}.`;
       tone = 'error';
     }
   }
@@ -135,10 +201,13 @@ chatgpt.logout.addEventListener('click', async () => {
 // Login läuft im Hintergrund-Worker; Ergebnis kommt über Speicheränderungen zurück.
 chrome.storage.onChanged?.addListener((changes, area) => {
   if (area === 'local') {
+    if (changes.model) state.model = changes.model.newValue || RS.STORAGE_DEFAULTS.model;
+    if (changes.efforts) state.efforts = { ...(changes.efforts.newValue || {}) };
     if (changes.chatgptAuth) state.chatgptAuth = changes.chatgptAuth.newValue || null;
     if (changes.openaiAuth) state.openaiAuth = changes.openaiAuth.newValue || 'apikey';
     if (changes.chatgptModels) chatgptModels = changes.chatgptModels.newValue || [];
-    if (changes.chatgptAuth || changes.openaiAuth || changes.chatgptModels) render();
+    if (changes.updateInfo) renderUpdate(changes.updateInfo.newValue || null);
+    if (changes.model || changes.efforts || changes.chatgptAuth || changes.openaiAuth || changes.chatgptModels) render();
   }
   if (area === 'session' && changes.chatgptLoginStatus) {
     loginStatus = changes.chatgptLoginStatus.newValue || null;
@@ -173,9 +242,13 @@ document.querySelectorAll('[data-toggle]').forEach((button) => {
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!validate()) return;
   await save();
-  setStatus('Einstellungen gespeichert.', 'success');
+  const current = RS.resolve(state);
+  if (current.ready) {
+    setStatus('Einstellungen gespeichert.', 'success');
+  } else {
+    setStatus(`Einstellungen gespeichert (Zugang für ${current.model.label} noch nicht eingerichtet).`, 'success');
+  }
 });
 
 testButton.addEventListener('click', async () => {
@@ -191,7 +264,7 @@ testButton.addEventListener('click', async () => {
     setStatus(error.message, 'error');
   } finally {
     testButton.disabled = false;
-    testButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Verbindung testen';
+    testButton.textContent = 'Verbindung testen';
   }
 });
 
@@ -215,9 +288,11 @@ function validate() {
 function save() {
   state.apiKey = keyInputs.openai.value.trim();
   state.anthropicKey = keyInputs.anthropic.value.trim();
+  state.opencodeKey = keyInputs.opencode.value.trim();
   return chrome.storage.local.set({
     apiKey: state.apiKey,
     anthropicKey: state.anthropicKey,
+    opencodeKey: state.opencodeKey,
     model: state.model,
     efforts: state.efforts,
     openaiAuth: state.openaiAuth

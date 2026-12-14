@@ -32,8 +32,8 @@ async function main() {
     const correctionFor = async (text) => {
       globalThis.__rsLastRequestText = text;
       await new Promise((resolve) => setTimeout(resolve, 180));
-      if (text.includes('Hallo Team')) return 'Hallo Team\n\nDiese Nachricht ist jetzt korrekt.\n\nFreundliche Grüsse\nAndre';
-      if (text.includes('Hoi Lukas')) return 'Hoi Lukas\n\nLieben Dank, die Mailflut ist seit 15.40 Uhr zu Ende.\n\nViele Grüsse\nMatthias';
+      if (text.includes('Hallo Team')) return 'Hallo Team\n\nDiese Nachricht ist jetzt korrekt.\n\nFreundliche Grüsse\nAlex';
+      if (text.includes('Hoi Sam')) return 'Hoi Sam\n\nLieben Dank, die Mailflut ist seit 15.40 Uhr zu Ende.\n\nViele Grüsse\nRobin';
       if (text.includes('Seitentext')) return 'Korrigierter Seitentext.';
       if (text.includes('Editor')) return 'Dieser Editor ist korrekt.';
       return 'Diese Zeile ist korrekt.\nDiese ebenfalls.';
@@ -64,8 +64,8 @@ async function main() {
     };
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { globalThis.__rsClipboard = text; } } });
   });
-  await editor.setContent('<textarea id="editor" style="width:520px;height:150px;font:16px/1.5 sans-serif;padding:16px">Dise Zeile ist falsch.\nDise auch.</textarea><div id="rich" contenteditable="true" style="margin-top:20px;font:16px/1.5 sans-serif">Diser Editor ist falsch.</div><div id="mail" contenteditable="true" role="textbox" aria-multiline="true"><div>Hoi Lukas</div><div><br></div><div>Lieben Dank die Mailflut ist seit 15.40 Uhr zu Ende</div><div><br></div><div>Viele Grüsse</div><div>Matthias</div></div><p id="readonly">Diser Seitentext ist falsch.</p>');
-  await editor.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div id="freshdesk" contenteditable="true" role="textbox" aria-multiline="true"><div>Hallo Team</div><div><br></div><div>Dise Nachricht ist noch falsch.</div><div><br></div><div>Freundliche Grüsse</div><div>Andre</div></div>'));
+  await editor.setContent('<textarea id="editor" style="width:520px;height:150px;font:16px/1.5 sans-serif;padding:16px">Dise Zeile ist falsch.\nDise auch.</textarea><div id="rich" contenteditable="true" style="margin-top:20px;font:16px/1.5 sans-serif">Diser Editor ist falsch.</div><div id="mail" contenteditable="true" role="textbox" aria-multiline="true"><div>Hoi Sam</div><div><br></div><div>Lieben Dank die Mailflut ist seit 15.40 Uhr zu Ende</div><div><br></div><div>Viele Grüsse</div><div>Robin</div></div><p id="readonly">Diser Seitentext ist falsch.</p>');
+  await editor.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div id="freshdesk" contenteditable="true" role="textbox" aria-multiline="true"><div>Hallo Team</div><div><br></div><div>Dise Nachricht ist noch falsch.</div><div><br></div><div>Freundliche Grüsse</div><div>Alex</div></div>'));
   await editor.addStyleTag({ path: path.join(root, 'content.css') });
   await editor.addScriptTag({ path: path.join(root, 'content.js') });
   await editor.addScriptTag({ path: path.join(root, 'content.js') });
@@ -123,16 +123,16 @@ async function main() {
     globalThis.__rsListeners[0]({
       type: 'RS_START',
       mode: 'correct',
-      selectedText: 'Hoi Lukas\n\nLieben Dank die Mailflut ist seit 15.40 Uhr zu Ende\n\nViele Grüsse\nMatthias'
+      selectedText: 'Hoi Sam\n\nLieben Dank die Mailflut ist seit 15.40 Uhr zu Ende\n\nViele Grüsse\nRobin'
     });
   });
   await editor.waitForTimeout(750);
   const mailText = (await editor.locator('#mail').innerText()).replace(/\r\n?/g, '\n');
-  if (mailText !== 'Hoi Lukas\n\nLieben Dank, die Mailflut ist seit 15.40 Uhr zu Ende.\n\nViele Grüsse\nMatthias') {
+  if (mailText !== 'Hoi Sam\n\nLieben Dank, die Mailflut ist seit 15.40 Uhr zu Ende.\n\nViele Grüsse\nRobin') {
     throw new Error(`Multiline mail replacement failed: ${JSON.stringify(mailText)}`);
   }
   const mailRequest = await editor.evaluate(() => globalThis.__rsLastRequestText);
-  if (mailRequest !== 'Hoi Lukas\n\nLieben Dank die Mailflut ist seit 15.40 Uhr zu Ende\n\nViele Grüsse\nMatthias') {
+  if (mailRequest !== 'Hoi Sam\n\nLieben Dank die Mailflut ist seit 15.40 Uhr zu Ende\n\nViele Grüsse\nRobin') {
     throw new Error(`Multiline API input lost line breaks: ${JSON.stringify(mailRequest)}`);
   }
   await editor.locator('#mail').press('Control+z');
@@ -148,7 +148,7 @@ async function main() {
     globalThis.__rsListeners[0]({
       type: 'RS_START',
       mode: 'correct',
-      selectedText: 'Hallo Team\n\nDise Nachricht ist noch falsch.\n\nFreundliche Grüsse\nAndre'
+      selectedText: 'Hallo Team\n\nDise Nachricht ist noch falsch.\n\nFreundliche Grüsse\nAlex'
     });
   });
   await editor.waitForTimeout(80);
@@ -157,7 +157,7 @@ async function main() {
   }
   await editor.waitForTimeout(670);
   const freshdeskText = (await editor.locator('#freshdesk').innerText()).replace(/\r\n?/g, '\n');
-  if (freshdeskText !== 'Hallo Team\n\nDiese Nachricht ist jetzt korrekt.\n\nFreundliche Grüsse\nAndre') {
+  if (freshdeskText !== 'Hallo Team\n\nDiese Nachricht ist jetzt korrekt.\n\nFreundliche Grüsse\nAlex') {
     throw new Error(`Lost Freshdesk selection was not recovered: ${JSON.stringify(freshdeskText)}`);
   }
 

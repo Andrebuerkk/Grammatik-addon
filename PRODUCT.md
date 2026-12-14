@@ -18,12 +18,12 @@ Ruhig, präzise, hilfreich. Die Oberfläche soll sich wie ein verlässlicher Edi
 
 ## Anti-references
 
-Keine dekorativen Dashboard-Karten, keine verspielten Emojis als Icons, keine langen Lade-Inszenierungen, keine unklaren KI-Versprechen und keine stillen Aenderungen ohne Undo.
+Keine dekorativen Dashboard-Karten, keine verspielten Emojis als Icons, keine langen Lade-Inszenierungen, keine unklaren KI-Versprechen und keine stillen Änderungen ohne Undo.
 
 ## Design Principles
 
 - Der Schreibfluss bleibt im Vordergrund.
-- Jede Aenderung ist sichtbar, reversibel und zeilengetreu.
+- Jede Änderung ist sichtbar, reversibel und zeilengetreu.
 - Status und Fehler werden unmittelbar und verständlich kommuniziert.
 - Bewegung zeigt Zustand: prüfen, ersetzen, fertig.
 - Lokale Einstellungen bleiben transparent und unter Kontrolle des Nutzers.
