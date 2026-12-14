@@ -7,6 +7,7 @@ const keyInputs = {
   opencode: document.querySelector('#key-opencode')
 };
 const testButton = document.querySelector('#test-button');
+const showDiffInput = document.querySelector('#show-diff');
 const status = document.querySelector('#form-status');
 const updateUI = {
   version: document.querySelector('#version-label'),
@@ -67,8 +68,14 @@ chrome.storage.local.get({ ...RS.STORAGE_DEFAULTS, chatgptModels: [], updateInfo
   keyInputs.openai.value = state.apiKey;
   keyInputs.anthropic.value = state.anthropicKey;
   keyInputs.opencode.value = state.opencodeKey;
+  showDiffInput.checked = state.showDiff !== false;
   render();
   renderUpdate(updateInfo);
+});
+
+showDiffInput.addEventListener('change', () => {
+  state.showDiff = showDiffInput.checked;
+  chrome.storage.local.set({ showDiff: state.showDiff });
 });
 
 function renderUpdate(info, errorMessage = '') {
@@ -207,6 +214,10 @@ chrome.storage.onChanged?.addListener((changes, area) => {
     if (changes.openaiAuth) state.openaiAuth = changes.openaiAuth.newValue || 'apikey';
     if (changes.chatgptModels) chatgptModels = changes.chatgptModels.newValue || [];
     if (changes.updateInfo) renderUpdate(changes.updateInfo.newValue || null);
+    if (changes.showDiff) {
+      state.showDiff = changes.showDiff.newValue !== false;
+      showDiffInput.checked = state.showDiff;
+    }
     if (changes.model || changes.efforts || changes.chatgptAuth || changes.openaiAuth || changes.chatgptModels) render();
   }
   if (area === 'session' && changes.chatgptLoginStatus) {
@@ -289,13 +300,15 @@ function save() {
   state.apiKey = keyInputs.openai.value.trim();
   state.anthropicKey = keyInputs.anthropic.value.trim();
   state.opencodeKey = keyInputs.opencode.value.trim();
+  state.showDiff = showDiffInput.checked;
   return chrome.storage.local.set({
     apiKey: state.apiKey,
     anthropicKey: state.anthropicKey,
     opencodeKey: state.opencodeKey,
     model: state.model,
     efforts: state.efforts,
-    openaiAuth: state.openaiAuth
+    openaiAuth: state.openaiAuth,
+    showDiff: state.showDiff
   });
 }
 

@@ -39,7 +39,7 @@
       nudgeToast();
       return;
     }
-    start(message.mode, message.selectedText || '', message.modelLabel || '').catch(() => {});
+    start(message.mode, message.selectedText || '', message.modelLabel || '', message.showDiff !== false).catch(() => {});
   });
 
   document.addEventListener('keydown', (event) => {
@@ -57,7 +57,7 @@
   }, true);
   addEventListener('resize', scheduleHighlightRefresh);
 
-  async function start(mode, selectedText, modelLabel) {
+  async function start(mode, selectedText, modelLabel, showDiff = true) {
     const liveTarget = captureTarget(selectedText);
     const cachedTarget = selectionMatches(state.lastTarget, selectedText) ? state.lastTarget : null;
     const target = selectionMatches(liveTarget, selectedText)
@@ -69,11 +69,19 @@
       return;
     }
 
+    const mediaSegments = target.kind === 'editable' ? splitRangeAroundMedia(target.range) : null;
+    if (mediaSegments && !mediaSegments.length) {
+      showToast('Nur Bilder oder Medien markiert – kein Text zum Korrigieren gefunden.', 'error');
+      return;
+    }
+
     state.busy = true;
     state.target = target;
     state.lastTarget = null;
     const startedAt = performance.now();
-    const requestText = selectedText || target.text;
+    const requestText = mediaSegments
+      ? mediaSegments.map((segment) => segment.text).join('\n')
+      : (selectedText || target.text);
     const workingLabel = mode === 'rewrite' ? 'Wird überarbeitet …' : 'Wird geprüft …';
 
     try {
@@ -84,23 +92,41 @@
       } catch {
         clearHighlights(true);
       }
-      const result = await requestThroughPort(requestText, mode);
-      if (!result?.ok) throw new Error(result?.error || 'Unbekannter Fehler');
+
+      let replacementText = '';
+      let segmentReplacements = null;
+      if (mediaSegments) {
+        const results = await Promise.all(mediaSegments.map((segment) => requestThroughPort(segment.text, mode)));
+        const failed = results.find((item) => !item?.ok);
+        if (failed) throw new Error(failed?.error || 'Unbekannter Fehler');
+        segmentReplacements = results.map((item) => item.text);
+        replacementText = segmentReplacements.join('\n');
+      } else {
+        const result = await requestThroughPort(requestText, mode);
+        if (!result?.ok) throw new Error(result?.error || 'Unbekannter Fehler');
+        replacementText = result.text;
+      }
 
       const elapsed = formatSeconds(performance.now() - startedAt);
-      const diff = safely(() => diffWords(requestText, result.text));
+      const diff = safely(() => diffWords(requestText, replacementText));
       const pill = countLabel(diff?.count, mode);
+      const diffItems = showDiff ? diff?.items : null;
       if (target.kind === 'readonly') {
-        await copyText(result.text);
-        safely(() => finishHighlights(target, result.text, null));
-        showToast('Korrigierter Text kopiert', 'success', { meta: modelLabel, clock: elapsed, pill });
+        await copyText(replacementText);
+        safely(() => finishHighlights(target, replacementText, null));
+        showToast('Korrigierter Text kopiert', 'success', { meta: modelLabel, clock: elapsed, pill, diffItems });
       } else {
-        replaceTarget(target, result.text);
-        safely(() => finishHighlights(target, result.text, diff));
+        if (mediaSegments) {
+          replaceMediaSegments(target, mediaSegments, segmentReplacements);
+          safely(() => finishHighlights(target, segmentReplacements[0] || replacementText, null));
+        } else {
+          replaceTarget(target, replacementText);
+          safely(() => finishHighlights(target, replacementText, showDiff ? diff : null));
+        }
         const title = mode === 'rewrite'
           ? 'Text überarbeitet'
           : diff && diff.count === 0 ? 'Keine Fehler gefunden' : 'Rechtschreibung korrigiert';
-        showToast(title, 'success', { meta: modelLabel, clock: elapsed, pill, undo: target.element });
+        showToast(title, 'success', { meta: modelLabel, clock: elapsed, pill, undo: target.element, diffItems });
       }
     } catch (error) {
       clearHighlights();
@@ -429,7 +455,7 @@
     return range;
   }
 
-  // Wort-Diff (LCS) zwischen Original und Ergebnis: zählt Änderungen und liefert neue Bereiche.
+  // Wort-Diff (LCS) zwischen Original und Ergebnis: zählt Änderungen, liefert Bereiche und Paare.
   function diffWords(before, after) {
     const tokenize = (text) => [...text.matchAll(/\S+/g)].map((match) => ({
       word: match[0], start: match.index, end: match.index + match[0].length
@@ -459,17 +485,32 @@
         i += 1;
         j += 1;
       } else if (j < m && (i >= n || table[i * width + j + 1] >= table[(i + 1) * width + j])) {
-        current = current || { start: null, end: null };
+        current = current || { start: null, end: null, removed: [], added: [] };
         if (current.start === null) current.start = b[j].start;
         current.end = b[j].end;
+        current.added.push(b[j].word);
         j += 1;
       } else {
-        current = current || { start: null, end: null };
+        current = current || { start: null, end: null, removed: [], added: [] };
+        current.removed.push(a[i].word);
         i += 1;
       }
     }
     if (current) changes.push(current);
-    return { count: changes.length, ranges: changes.filter((change) => change.start !== null) };
+    const items = changes.map((change) => ({
+      before: truncateSnippet(change.removed.join(' ')),
+      after: truncateSnippet(change.added.join(' '))
+    })).filter((item) => item.before || item.after);
+    return {
+      count: changes.length,
+      ranges: changes.filter((change) => change.start !== null),
+      items
+    };
+  }
+
+  function truncateSnippet(text, max = 40) {
+    if (!text || text.length <= max) return text;
+    return `${text.slice(0, max - 1).trimEnd()}…`;
   }
 
   function safely(callback) {
@@ -560,6 +601,112 @@
     return rects.length || !allowFallback ? rects : [elementRect];
   }
 
+  const MEDIA_SELECTOR = 'img, picture, video, audio, canvas, svg, iframe, object, embed';
+
+  function findMediaInRange(range) {
+    const root = range.commonAncestorContainer;
+    const container = root.nodeType === Node.ELEMENT_NODE ? root : root.parentElement;
+    if (!container) return [];
+    const all = Array.from(container.querySelectorAll(MEDIA_SELECTOR));
+    return all.filter((el) => {
+      if (!range.intersectsNode(el)) return false;
+      let parent = el.parentElement;
+      while (parent && parent !== container) {
+        if (parent.matches(MEDIA_SELECTOR) && range.intersectsNode(parent)) return false;
+        parent = parent.parentElement;
+      }
+      return true;
+    });
+  }
+
+  function tightenRangeToText(range) {
+    const root = range.commonAncestorContainer;
+    if (root.nodeType === Node.TEXT_NODE) return range.toString().trim() ? range : null;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let first = null;
+    let last = null;
+    let node;
+    while ((node = walker.nextNode())) {
+      if (!node.data.trim() || !range.intersectsNode(node)) continue;
+      if (!first) first = node;
+      last = node;
+    }
+    if (!first || !last) return null;
+    const tight = document.createRange();
+    const startOffset = first === range.startContainer ? range.startOffset : 0;
+    const endOffset = last === range.endContainer ? range.endOffset : last.data.length;
+    tight.setStart(first, startOffset);
+    tight.setEnd(last, endOffset);
+    return tight.toString().trim() ? tight : null;
+  }
+
+  // Teilt eine Auswahl um eingebettete Bilder/Medien in reine Textabschnitte, damit Fotos nie gelöscht werden.
+  function splitRangeAroundMedia(range) {
+    const media = findMediaInRange(range);
+    if (!media.length) return null;
+
+    const segments = [];
+    let cursorNode = range.startContainer;
+    let cursorOffset = range.startOffset;
+
+    const pushSegment = (rawRange) => {
+      const tight = tightenRangeToText(rawRange);
+      if (tight) segments.push({ range: tight, text: tight.toString() });
+    };
+
+    for (const el of media) {
+      const seg = document.createRange();
+      try {
+        seg.setStart(cursorNode, cursorOffset);
+        seg.setEndBefore(el);
+        pushSegment(seg);
+      } catch {
+        // Medium lag vor dem aktuellen Cursor.
+      }
+      const after = document.createRange();
+      after.setStartAfter(el);
+      cursorNode = after.startContainer;
+      cursorOffset = after.startOffset;
+    }
+
+    const tail = document.createRange();
+    try {
+      tail.setStart(cursorNode, cursorOffset);
+      tail.setEnd(range.endContainer, range.endOffset);
+      pushSegment(tail);
+    } catch {
+      // Auswahl endete vor dem letzten Medium.
+    }
+    return segments;
+  }
+
+  function replaceRangeInEditable(element, range, replacement) {
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    element.focus();
+    const hasLineBreaks = /\r\n|\r|\n/.test(replacement);
+    const inserted = hasLineBreaks
+      ? document.execCommand('insertHTML', false, textToSafeHtml(replacement))
+      : document.execCommand('insertText', false, replacement);
+    if (!inserted) {
+      range.deleteContents();
+      range.insertNode(createTextFragment(replacement));
+      dispatchInput(element, replacement, 'insertText');
+    }
+  }
+
+  function replaceMediaSegments(target, segments, replacements) {
+    if (!target.element.isConnected) throw new Error('Der Editor ist nicht mehr verfügbar.');
+    const before = target.element.innerHTML;
+    for (let index = segments.length - 1; index >= 0; index -= 1) {
+      const segment = segments[index];
+      if (!segment.range.startContainer.isConnected) continue;
+      replaceRangeInEditable(target.element, segment.range, replacements[index]);
+    }
+    state.undo.set(target.element, { before, after: target.element.innerText });
+  }
+
   function replaceTarget(target, replacement) {
     if (target.kind === 'input') {
       if (!target.element.isConnected) throw new Error('Das Eingabefeld ist nicht mehr verfügbar.');
@@ -591,19 +738,7 @@
       throw new Error('Der Text wurde während der Korrektur verändert. Bitte erneut markieren.');
     }
 
-    const selection = window.getSelection();
-    selection.removeAllRanges();
-    selection.addRange(range);
-    target.element.focus();
-    const hasLineBreaks = /\r\n|\r|\n/.test(replacement);
-    const inserted = hasLineBreaks
-      ? document.execCommand('insertHTML', false, textToSafeHtml(replacement))
-      : document.execCommand('insertText', false, replacement);
-    if (!inserted) {
-      range.deleteContents();
-      range.insertNode(createTextFragment(replacement));
-      dispatchInput(target.element, replacement, 'insertText');
-    }
+    replaceRangeInEditable(target.element, range, replacement);
     state.undo.set(target.element, { before, after: target.element.innerText });
   }
 
@@ -806,6 +941,7 @@
 
   function buildToast() {
     const toast = element('div', 'rs-toast');
+    const main = element('div', 'rs-toast-main');
     const icon = element('span', 'rs-icon');
     const body = element('div', 'rs-body');
     const message = element('div', 'rs-msg');
@@ -814,10 +950,45 @@
     const titleRow = element('div', 'rs-title-row');
     titleRow.append(message, element('span', 'rs-pill'));
     body.append(titleRow, metaRow);
+    main.append(icon, body, element('div', 'rs-actions'));
+    const diffList = element('div', 'rs-diff');
     const progress = element('div', 'rs-progress');
     progress.append(element('span', 'rs-progress-bar'));
-    toast.append(icon, body, element('div', 'rs-actions'), progress);
+    toast.append(main, diffList, progress);
     return toast;
+  }
+
+  function renderDiffList(container, items) {
+    container.replaceChildren();
+    if (!items?.length) return false;
+    const maxVisible = 4;
+    items.slice(0, maxVisible).forEach((item, index) => {
+      const row = element('div', 'rs-diff-item');
+      row.style.setProperty('--rs-di', index);
+      if (item.before) {
+        const del = element('span', 'rs-diff-del');
+        del.textContent = item.before;
+        row.append(del);
+      }
+      if (item.before && item.after) {
+        const arrow = element('span', 'rs-diff-arrow');
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '→';
+        row.append(arrow);
+      }
+      if (item.after) {
+        const ins = element('span', 'rs-diff-ins');
+        ins.textContent = item.after;
+        row.append(ins);
+      }
+      container.append(row);
+    });
+    if (items.length > maxVisible) {
+      const more = element('div', 'rs-diff-more');
+      more.textContent = `+${items.length - maxVisible} weitere`;
+      container.append(more);
+    }
+    return true;
   }
 
   function restartClass(node, className) {
@@ -885,6 +1056,10 @@
     if (options.undo) actions.append(actionButton('Rückgängig', () => undoElement(options.undo)));
     if (tone === 'error') actions.append(actionButton('Schliessen', () => dismissToast(toast)));
 
+    const hasDiff = renderDiffList(toast.querySelector('.rs-diff'), options.diffItems);
+    const ttl = hasDiff ? 6200 : 4000;
+    toast.style.setProperty('--rs-ttl', `${ttl}ms`);
+
     const progress = toast.querySelector('.rs-progress');
     const bar = progress.firstElementChild;
     progress.className = 'rs-progress';
@@ -896,7 +1071,7 @@
       if (!prefersReducedMotion()) {
         bar.onanimationend = (event) => { if (event.animationName === 'rs-countdown') dismissToast(toast); };
       } else {
-        state.toastTimer = setTimeout(() => dismissToast(toast), 4000);
+        state.toastTimer = setTimeout(() => dismissToast(toast), ttl);
       }
     }
   }

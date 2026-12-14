@@ -23,16 +23,20 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   if (!tab?.id || !info.selectionText) return;
   let modelLabel = '';
+  let showDiff = true;
   try {
-    modelLabel = RS.resolve(await chrome.storage.local.get(RS.STORAGE_DEFAULTS)).label;
+    const stored = await chrome.storage.local.get(RS.STORAGE_DEFAULTS);
+    modelLabel = RS.resolve(stored).label;
+    showDiff = stored.showDiff !== false;
   } catch {
-    // Das Modell-Label ist nur Zierde für die Animation.
+    // Das Modell-Label ist nur Zierde für die Anzeige.
   }
   deliverToSelectionFrame(tab.id, info.frameId ?? 0, {
     type: 'RS_START',
     mode: info.menuItemId === MENU_REWRITE ? 'rewrite' : 'correct',
     selectedText: info.selectionText,
-    modelLabel
+    modelLabel,
+    showDiff
   }).catch((error) => showDeliveryError(tab.id, error));
 });
 

@@ -61,7 +61,8 @@
     model: MODELS[0].id,
     efforts: {},
     openaiAuth: 'apikey',
-    chatgptAuth: null
+    chatgptAuth: null,
+    showDiff: true
   };
 
   const KEY_FIELDS = { openai: 'apiKey', anthropic: 'anthropicKey', opencode: 'opencodeKey' };

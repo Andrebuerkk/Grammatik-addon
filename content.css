@@ -79,13 +79,10 @@
   position: fixed;
   right: 20px;
   bottom: 20px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: grid;
   box-sizing: border-box;
   min-width: 240px;
   max-width: min(440px, calc(100vw - 32px));
-  padding: 11px 12px 13px 13px;
   overflow: hidden;
   border: 1px solid var(--rs-border);
   border-radius: 10px;
@@ -94,6 +91,61 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px -8px rgba(0, 0, 0, .14);
   pointer-events: auto;
   animation: rs-toast-in 180ms var(--rs-ease) both;
+}
+
+.rs-toast-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px 13px 13px;
+}
+
+.rs-diff {
+  display: grid;
+  gap: 5px;
+  padding: 9px 13px 11px;
+  border-top: 1px solid var(--rs-border);
+  background: var(--rs-subtle);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.rs-diff:empty { display: none; }
+
+.rs-diff-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  animation: rs-diff-in 180ms var(--rs-ease) calc(var(--rs-di, 0) * 35ms) both;
+}
+
+.rs-diff-del {
+  color: var(--rs-muted);
+  text-decoration: line-through;
+  text-decoration-color: rgba(220, 38, 38, .45);
+  word-break: break-word;
+}
+
+.rs-diff-arrow {
+  color: var(--rs-muted);
+  font-size: 11px;
+  opacity: .65;
+}
+
+.rs-diff-ins {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--rs-accent-tint);
+  color: var(--rs-ink);
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.rs-diff-more {
+  color: var(--rs-muted);
+  font-size: 11px;
 }
 
 .rs-toast[data-tone="error"] {
@@ -263,7 +315,7 @@
 }
 .rs-progress.rs-countdown .rs-progress-bar {
   background: var(--rs-border);
-  animation: rs-countdown 4000ms linear forwards;
+  animation: rs-countdown var(--rs-ttl, 4000ms) linear forwards;
 }
 .rs-toast:hover .rs-progress-bar { animation-play-state: paused; }
 
@@ -275,6 +327,7 @@
 @keyframes rs-fade-out { to { opacity: 0; } }
 @keyframes rs-sweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 @keyframes rs-toast-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes rs-diff-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 @keyframes rs-toast-out { to { opacity: 0; transform: translateY(4px) scale(.98); } }
 @keyframes rs-nudge { 25% { transform: translateX(-3px); } 65% { transform: translateX(3px); } }
 @keyframes rs-indeterminate { from { transform: translateX(-100%); } to { transform: translateX(320%); } }
@@ -308,6 +361,7 @@
   .rs-highlight,
   .rs-highlight::after,
   .rs-toast,
+  .rs-diff-item,
   .rs-spinner,
   .rs-mark,
   .rs-progress-bar { animation: none; }
