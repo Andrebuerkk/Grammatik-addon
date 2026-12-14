@@ -432,7 +432,8 @@ async function readResponseStream(response) {
   return text;
 }
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (sender?.tab) return false;
   if (message?.type === 'RS_CHATGPT_LOGIN') {
     startChatGPTLogin()
       .then(() => sendResponse({ ok: true }))

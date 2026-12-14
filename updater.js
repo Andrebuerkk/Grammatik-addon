@@ -32,7 +32,8 @@
       const version = String(release.tag_name || '').replace(/^v/i, '');
       if (parseSemver(version)) {
         const zipAsset = Array.isArray(release.assets)
-          ? release.assets.find((asset) => /\.zip$/i.test(asset.name || '') && asset.browser_download_url)
+          ? release.assets.find((asset) => /\.zip$/i.test(asset.name || '')
+            && /^https:\/\/github\.com\//.test(asset.browser_download_url || ''))
           : null;
         return {
           version,
@@ -49,7 +50,9 @@
       cache: 'no-store'
     });
     if (!manifestRes.ok) {
-      throw new Error(`GitHub-Abfrage fehlgeschlagen (${manifestRes.status})`);
+      throw new Error(manifestRes.status === 404
+        ? 'Repository nicht gefunden (404 – GitHub-Repo muss öffentlich sein).'
+        : `GitHub-Abfrage fehlgeschlagen (${manifestRes.status})`);
     }
     const remoteManifest = await manifestRes.json();
     const version = String(remoteManifest.version || '');
@@ -104,8 +107,8 @@
     if (alarm.name === UPDATE_ALARM) checkForUpdates({ force: true }).catch(() => {});
   });
 
-  chrome.runtime.onMessage?.addListener((message, _sender, sendResponse) => {
-    if (message?.type !== 'RS_CHECK_UPDATES') return false;
+  chrome.runtime.onMessage?.addListener((message, sender, sendResponse) => {
+    if (sender?.tab || message?.type !== 'RS_CHECK_UPDATES') return false;
     checkForUpdates({ force: Boolean(message.force) })
       .then((updateInfo) => sendResponse({ ok: true, updateInfo }))
       .catch((error) => sendResponse({ ok: false, error: error.message || 'Update-Prüfung fehlgeschlagen.' }));
