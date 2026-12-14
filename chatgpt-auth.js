@@ -13,7 +13,7 @@ const SIWC = {
   scope: 'openid profile email offline_access resource.invoke chatgpt.tokens.use.direct',
   usageScope: 'chatgpt.tokens.use.direct',
   redirect: 'http://127.0.0.1:1458/auth/callback',
-  appName: 'Rechtschreibung (Chrome-Erweiterung)'
+  appName: 'Rechtschreibung (Browser-Erweiterung)'
 };
 
 const CHATGPT_ERRORS = {

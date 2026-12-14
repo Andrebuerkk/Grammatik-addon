@@ -1,6 +1,6 @@
 # Rechtschreibung
 
-Chrome-Erweiterung für Schweizer Rechtschreibkorrektur (`ss` statt `ß`) und natürliches Umschreiben direkt im Textfeld.
+Browser-Erweiterung (Chrome & Firefox) für Schweizer Rechtschreibkorrektur (`ss` statt `ß`) und natürliches Umschreiben direkt im Textfeld.
 
 ## Funktionen
 
@@ -11,9 +11,10 @@ Chrome-Erweiterung für Schweizer Rechtschreibkorrektur (`ss` statt `ß`) und na
 
 ## Installation
 
-1. `chrome://extensions` öffnen und **Entwicklermodus** aktivieren.
-2. **Entpackte Erweiterung laden** klicken und den Projektordner wählen.
-3. Erweiterungssymbol klicken → **Einstellungen** → Modell wählen und API-Key (oder ChatGPT-Abo) hinterlegen.
+- **Chrome:** `chrome://extensions` → **Entwicklermodus** → **Entpackte Erweiterung laden** → Projektordner wählen.
+- **Firefox (temporär):** `about:debugging#/runtime/this-firefox` → **Temporäres Add-on laden** → `manifest.json` wählen.
+- **Firefox (dauerhaft):** Als `.zip` über Mozilla AMO signieren lassen (auch privat als „Unlisted“) oder in Developer Edition / Nightly `xpinstall.signatures.required` auf `false` setzen.
+- **Einrichten:** Erweiterungssymbol → **Einstellungen** → Modell wählen und API-Key (oder ChatGPT-Abo) hinterlegen.
 
 ## Verwendung
 

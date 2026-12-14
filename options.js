@@ -82,7 +82,7 @@ function renderUpdate(info, errorMessage = '') {
   }
   updateUI.status.dataset.tone = '';
   if (info?.updateAvailable) {
-    updateUI.status.textContent = `Version ${info.latestVersion} verfügbar. ZIP entpacken und auf chrome://extensions neu laden.`;
+    updateUI.status.textContent = `Version ${info.latestVersion} verfügbar. ZIP entpacken und Erweiterung im Browser neu laden.`;
     updateUI.download.href = info.downloadUrl;
     updateUI.download.textContent = `v${info.latestVersion} laden`;
     updateUI.download.hidden = false;

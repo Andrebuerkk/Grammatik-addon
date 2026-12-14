@@ -19,7 +19,10 @@
     "48": "icons/icon-48.png",
     "128": "icons/icon-128.png"
   },
-  "background": { "service_worker": "background.js" },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["models.js", "humanizer.js", "chatgpt-auth.js", "updater.js", "background.js"]
+  },
   "action": {
     "default_title": "Rechtschreibung",
     "default_popup": "popup.html",
@@ -28,7 +31,16 @@
       "32": "icons/icon-32.png"
     }
   },
-  "options_page": "options.html",
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "rechtschreibung@andrebuerkk.github.io",
+      "strict_min_version": "121.0"
+    }
+  },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],

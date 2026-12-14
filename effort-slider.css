@@ -121,6 +121,7 @@
 .es-input:focus { border: 0; box-shadow: none; }
 
 .es-input::-webkit-slider-runnable-track { height: 32px; background: transparent; }
+.es-input::-moz-range-track { height: 32px; border: 0; background: transparent; }
 
 .es-input::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -135,8 +136,21 @@
   transition: transform 140ms cubic-bezier(.23, 1, .32, 1), box-shadow 140ms ease;
 }
 
-.es-input:active::-webkit-slider-thumb { transform: scale(1.1); }
-.es-input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--focus), 0 1px 3px rgba(0, 0, 0, .14); }
+.es-input::-moz-range-thumb {
+  width: var(--es-thumb);
+  height: var(--es-thumb);
+  box-sizing: border-box;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .14);
+  transition: transform 140ms cubic-bezier(.23, 1, .32, 1), box-shadow 140ms ease;
+}
+
+.es-input:active::-webkit-slider-thumb,
+.es-input:active::-moz-range-thumb { transform: scale(1.1); }
+.es-input:focus-visible::-webkit-slider-thumb,
+.es-input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--focus), 0 1px 3px rgba(0, 0, 0, .14); }
 
 .es-labels {
   position: relative;

@@ -1,4 +1,6 @@
-importScripts('models.js', 'humanizer.js', 'chatgpt-auth.js', 'updater.js');
+if (typeof importScripts === 'function') {
+  importScripts('models.js', 'humanizer.js', 'chatgpt-auth.js', 'updater.js');
+}
 
 const MENU_CORRECT = 'rs-correct';
 const MENU_REWRITE = 'rs-rewrite';
