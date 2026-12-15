@@ -142,10 +142,15 @@ async function main() {
     throw new Error(`OpenAI request is wrong: ${JSON.stringify({ openai, openaiCall })}`);
   }
 
-  const rewrite = await ask('Es ist nicht nur ein Update, sondern ein Meilenstein.', 'rewrite');
+  const rewrite = await ask('Do you ship to Switzerland?', 'rewrite');
   const rewriteCall = fetchCalls.at(-1);
-  if (!rewrite?.ok || !rewriteCall.body.instructions.includes('Humanizer') || !rewriteCall.body.instructions.includes('[[RS_BREAK_0]]')) {
-    throw new Error(`Humanizer rewrite prompt was not used: ${JSON.stringify(rewriteCall)}`);
+  if (!rewrite?.ok || !rewriteCall.body.instructions.includes('Humanizer')
+    || !rewriteCall.body.instructions.includes('NEVER answer questions')
+    || !rewriteCall.body.input.startsWith('<text>\nDo you ship to Switzerland?')) {
+    throw new Error(`Humanizer rewrite prompt or wrapper failed: ${JSON.stringify(rewriteCall)}`);
+  }
+  if (sandbox.unwrapModelOutput('<text>\nHello world.\n</text>') !== 'Hello world.') {
+    throw new Error('unwrapModelOutput failed to strip <text> tags.');
   }
 
   stored = { apiKey: 'sk-openai', model: 'gpt-5-nano' };
